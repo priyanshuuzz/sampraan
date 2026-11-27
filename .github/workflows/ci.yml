@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The gate covers: typecheck → repository inventory → test suite
+      # (offline profile: live Besu/IPFS suites skip explicitly) → build.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run harness:gate
+
+      - name: Upload generated inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repository-inventory
+          path: |
+            docs/architecture/generated-inventory.md
+            docs/architecture/generated-inventory.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Chain suites are not part of the default job: they need a running Besu QBFT
+  # network and deployed contracts. Enable where that infrastructure exists.
+  # chain:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - run: docker compose -f blockchain/network/docker-compose.yml up -d
+  #     - run: pnpm install --frozen-lockfile && pnpm run contracts:compile && pnpm run blockchain:deploy
+  #     - run: SAMPRAAN_REQUIRE_CHAIN=1 pnpm run harness:gate

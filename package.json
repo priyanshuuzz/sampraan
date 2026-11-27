@@ -9,6 +9,8 @@
     "start": "node dist/index.js",
     "start:migrate": "node dist/migrate.js",
     "check": "tsc --noEmit",
+    "harness:inventory": "node scripts/harness/inventory.mjs",
+    "harness:gate": "node scripts/harness/gate.mjs",
     "format": "prettier --write .",
     "test": "vitest run",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
