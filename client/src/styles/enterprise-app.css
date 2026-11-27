@@ -40,6 +40,15 @@
   font-feature-settings: "cv11" 1, "ss01" 1;
 }
 
+.shell-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(16, 24, 40, 0.45);
+  backdrop-filter: blur(1px);
+}
+.shell-sidebar.mobile { z-index: 50; }
+
 .shell-sidebar {
   width: 260px;
   background: var(--app-surface);
@@ -310,6 +319,8 @@
 /* ---------------------------------------------------------------- buttons -- */
 
 .shell .action {
+  text-transform: none;
+  letter-spacing: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -445,6 +456,63 @@
   color: #475467;
 }
 .shell .sampraan-table td.truncate { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* evidence ledger: explicit columns, scrolls instead of clipping */
+.shell .audit-table-panel {
+  background: var(--app-surface);
+  border: 1px solid var(--app-line);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+.shell .audit-head,
+.shell .audit-row {
+  min-width: 1060px;
+  grid-template-columns: 150px minmax(190px, 1.2fr) minmax(160px, 1fr) minmax(130px, 1fr) 104px minmax(148px, 0.95fr) 108px;
+  gap: 14px;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+.shell .audit-head {
+  padding-top: 11px;
+  padding-bottom: 11px;
+  background: #f8f9fb;
+  border-bottom: 1px solid var(--app-line);
+  font: 600 9.5px/1.2 "JetBrains Mono", monospace;
+  letter-spacing: 0.08em;
+  color: var(--app-muted);
+}
+.shell .audit-row {
+  padding-top: 11px;
+  padding-bottom: 11px;
+  border-top: 1px solid var(--app-line-soft);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.shell .audit-row:hover { background: #fafbfc; }
+.shell .audit-row:focus-visible { outline: 2px solid var(--app-indigo); outline-offset: -2px; }
+.shell .audit-row time {
+  font: 500 9.5px/1.4 "JetBrains Mono", monospace;
+  color: var(--app-subtle);
+  white-space: nowrap;
+}
+.shell .audit-row > div b { font-weight: 600; font-size: 12.5px; color: var(--app-ink); }
+.shell .audit-row code {
+  font: 500 9.5px/1.45 "JetBrains Mono", monospace;
+  color: #475467;
+}
+.shell .audit-row button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #475467;
+  font: 500 9.5px/1.4 "JetBrains Mono", monospace;
+  text-align: left;
+  cursor: pointer;
+}
+.shell .audit-row button:hover { color: var(--app-ink); text-decoration: underline; }
+.shell .audit-row > span:not(.status) { color: #344054; }
+.shell .audit-row .status { font-size: 9px; }
 
 /* asset registry: six columns, scrolls instead of squeezing */
 .shell .asset-table { overflow-x: auto; }
@@ -636,7 +704,7 @@
 
 .ov-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -845,6 +913,10 @@
 /* -------------------------------------------------------------- insights -- */
 
 .shell .identity-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 14px; align-items: start; }
+.shell .identity-card .sampraan-table { min-width: 0; font-size: 12px; }
+.shell .identity-card .sampraan-table th,
+.shell .identity-card .sampraan-table td { padding: 10px 8px; }
+.shell .identity-card .sampraan-table td code { font-size: 9.5px; }
 .shell .identity-card { padding: 20px; }
 .shell .identity-card.primary { display: grid; gap: 10px; align-content: start; }
 .shell .identity-seal {
@@ -877,6 +949,64 @@
 .shell .sampraan-checklist li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; font-size: 12.5px; line-height: 1.55; color: #344054; }
 .shell .sampraan-checklist li span:first-child { color: var(--app-teal); }
 
+/* ---------------------------------------------------- policy explainer -- */
+.shell .auth-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.9fr) minmax(0, 1.5fr);
+  gap: 14px;
+  align-items: start;
+}
+.shell .auth-column {
+  background: var(--app-surface);
+  border: 1px solid var(--app-line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  min-width: 0;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+.shell .section-label h2,
+.shell .auth-column h2 {
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
+  margin: 4px 0 10px;
+}
+.shell .info-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--app-line-soft);
+  min-width: 0;
+}
+.shell .info-row:first-of-type { border-top: 0; }
+.shell .info-row > span {
+  flex: none;
+  font: 600 9px/1.5 "JetBrains Mono", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--app-subtle);
+}
+.shell .info-row strong {
+  font: 500 12px/1.45 Inter, sans-serif;
+  color: var(--app-ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.shell .info-row strong.mono { font: 500 10.5px/1.5 "JetBrains Mono", monospace; }
+.shell .auth-column .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
+.shell .decision-big strong,
+.shell .decision-big > div > strong {
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
+}
+
 /* ----------------------------------------------------------- responsive -- */
 
 @media (max-width: 1200px) {
@@ -897,10 +1027,28 @@
   .ov-actions { width: 100%; }
   .ov-actions .action { flex: 1; }
   .shell .gov-compose { grid-template-columns: minmax(0, 1fr); }
+  .shell .auth-workspace { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 700px) {
   .shell-content { padding: 18px 14px 40px; }
+  .shell .shell-crumbs span,
+  .shell .shell-crumbs i { display: none; }
+  .shell .shell-crumbs b { font-size: 13px; }
+  .shell .shell-account-copy { display: none; }
+  .shell .shell-top-actions { gap: 4px; }
+  .shell .shell-topbar { gap: 8px; }
+  .ov-head h1 { font-size: 26px; }
+  .ov-row { grid-template-columns: 22px minmax(0, 1fr); row-gap: 6px; }
+  .ov-row-meta {
+    grid-column: 2;
+    justify-items: start;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ov-card-head { flex-wrap: wrap; gap: 6px; }
   .shell .special-heading { flex-direction: column; align-items: flex-start; gap: 10px; }
   .shell .special-heading h1 { font-size: 22px; }
   .ov-metrics { grid-template-columns: minmax(0, 1fr); }

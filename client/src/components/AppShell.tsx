@@ -115,7 +115,9 @@ export function AppShell({ page, intent, onNavigate, children }: { page: string;
     };
   }, [menuOpen]);
 
-  const meta = PAGE_TITLES[page] ?? { title: page, crumb: "Workspace" };
+  const meta = intent === "intelligence"
+    ? { title: "Asset intelligence", crumb: "Intelligence" }
+    : PAGE_TITLES[page] ?? { title: page, crumb: "Workspace" };
   const initials = useMemo(() => {
     const source = (me?.displayName ?? user?.name ?? user?.email ?? "S").trim();
     return source.split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "S";

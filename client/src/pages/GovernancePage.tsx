@@ -151,7 +151,7 @@ export function GovernancePage() {
           <h1>Governance &amp; Lifecycle</h1>
           <p>Quorum-gated high-risk operations, scoped lifecycle management, and auditor evidence — authorization is resolved server-side on every action.</p>
         </div>
-        <span className="status status-mint"><i />
+        <span className={`status ${govStatus.data ? "status-mint" : "muted"}`}><i />
           {govStatus.data
             ? `${govStatus.data.signerCount}-OF-${govStatus.data.signerCount} SIGNERS · QUORUM ${govStatus.data.quorumRequired} · TIMELOCK ${govStatus.data.timelockDelaySeconds}s`
             : "GOVERNANCE SYNCING…"}
@@ -162,41 +162,50 @@ export function GovernancePage() {
       {isAdmin && (
         <div className="evidence-block" style={{ marginTop: 16 }}>
           <h4><Landmark size={14} /> MULTISIG PROPOSALS (burn · force transfer · pause · roles · deactivation)</h4>
-          <div className="decision-proof" style={{ gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            <div>
+          <div className="gov-compose">
+            <div className="gov-form">
+              <h5>Registry pause</h5>
+              <p>Halts protected writes until a second signer proposes the unpause. Both directions need quorum.</p>
+              <span className="sampraan-label">Reason (recorded with the proposal)</span>
               <ReasonInput value={pauseReason} onChange={setPauseReason} placeholder="Reason for the emergency pause (min 3 chars)" />
-              <button
-                className="action ghost"
-                disabled={pauseReason.trim().length < 3 || propose.isPending}
-                onClick={() => propose.mutate({ kind: "PAUSE_REGISTRY", reason: pauseReason })}
-              >
-                Propose PAUSE
-              </button>
-              <button
-                className="action ghost"
-                style={{ marginLeft: 8 }}
-                disabled={pauseReason.trim().length < 3 || propose.isPending}
-                onClick={() => propose.mutate({ kind: "UNPAUSE_REGISTRY", reason: pauseReason })}
-              >
-                Propose UNPAUSE
-              </button>
+              <div className="gov-actions">
+                <button
+                  className="action solid"
+                  disabled={pauseReason.trim().length < 3 || propose.isPending}
+                  onClick={() => propose.mutate({ kind: "PAUSE_REGISTRY", reason: pauseReason })}
+                >
+                  Propose pause
+                </button>
+                <button
+                  className="action ghost"
+                  disabled={pauseReason.trim().length < 3 || propose.isPending}
+                  onClick={() => propose.mutate({ kind: "UNPAUSE_REGISTRY", reason: pauseReason })}
+                >
+                  Propose unpause
+                </button>
+              </div>
             </div>
-            <div>
+            <div className="gov-form">
+              <h5>Identity deactivation</h5>
+              <p>Timelocked and quorum-gated. The target identity keeps its access until the delay elapses and the proposal executes.</p>
+              <span className="sampraan-label">Reason (recorded with the proposal)</span>
               <ReasonInput value={proposalReason} onChange={setProposalReason} placeholder="Reason for a deactivation proposal" />
+              <span className="sampraan-label">Target DID</span>
               <input
                 className="sampraan-input"
-                style={{ width: "100%", marginBottom: 6 }}
-                placeholder="Target DID (did:sampraan:…)"
+                placeholder="did:sampraan:…"
                 value={targetDid}
                 onChange={e => setTargetDid(e.target.value)}
               />
-              <button
-                className="action ghost"
-                disabled={!targetDid || proposalReason.trim().length < 3 || propose.isPending}
-                onClick={() => requestDeactivation.mutate({ did: targetDid, reason: proposalReason })}
-              >
-                Propose DEACTIVATE (timelocked)
-              </button>
+              <div className="gov-actions">
+                <button
+                  className="action solid"
+                  disabled={!targetDid || proposalReason.trim().length < 3 || propose.isPending}
+                  onClick={() => requestDeactivation.mutate({ did: targetDid, reason: proposalReason })}
+                >
+                  Propose deactivation
+                </button>
+              </div>
             </div>
           </div>
           <div className="decision-list" style={{ marginTop: 10 }}>
