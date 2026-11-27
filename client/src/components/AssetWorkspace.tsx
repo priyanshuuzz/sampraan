@@ -328,7 +328,7 @@ export function AssetWorkspace({
   }
 
   return (
-    <div className="evidence-block" style={{ marginTop: 18 }}>
+    <div className="evidence-block" id="asset-content" style={{ marginTop: 18 }}>
       <h4>CONTROLLED CONTENT — ENCRYPTED ASSET WORKSPACE</h4>
       <p className="panel-note">
         Content is encrypted server-side before storage and streamed only to authorized sessions inside this workspace.

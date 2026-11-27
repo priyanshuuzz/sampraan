@@ -2,9 +2,9 @@
 @import "tw-animate-css";
 
 /* ==========================================================================
-   SAMPRAAN — Digital-India-inspired institutional design system
-   Saffron/orange primary · deep navy typography · green health states ·
-   white dominant surfaces · thin tricolor accents · rounded cards.
+   SAMPRAAN — base workspace stylesheet (superseded visually by styles/enterprise.css)
+   Legacy component styles kept for the workspace pages; styles/enterprise.css
+   re-themes every token and component from a single place.
    Fonts: Plus Jakarta Sans (UI) + JetBrains Mono (identifiers/evidence).
    ========================================================================== */
 
@@ -50,26 +50,9 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes dash{to{stroke-dashoffset:-70}}
 @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-@keyframes chakraSpin{to{transform:rotate(360deg)}}
 @keyframes orbitSpin{to{transform:rotate(360deg)}}
 @keyframes orbitSpinRev{to{transform:rotate(-360deg)}}
 @keyframes ribbonFlow{to{background-position:1200px 0,1200px 0,1200px 0}}
-
-/* ---------- Tricolor strip + utility bar ---------- */
-.tricolor{height:5px;width:100%;background:linear-gradient(90deg,#f08c1e 0 33.4%,#ffffff 33.4% 66.7%,#1a8f4b 66.7% 100%)}
-.tricolor.thin{height:4px}
-.utility-bar{position:relative;background:#fff;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
-.utility-inner{max-width:1440px;margin:0 auto;padding:6px 28px;display:flex;align-items:center;gap:16px;min-height:46px;font-size:12.5px;color:var(--text);font-weight:600}
-.utility-sep{width:1px;height:13px;background:var(--line)}
-.utility-right{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:10.5px;color:var(--subtle)}
-.utility-a11y{display:flex;align-items:center;gap:5px}
-.utility-a11y button{border:0;background:none;color:var(--text);font-size:12px;line-height:1;padding:2px 3px;font-weight:700}
-.utility-a11y button:nth-child(2){font-size:15px}
-.utility-a11y button:hover{color:var(--orange)}
-.utility-a11y button:hover{border-color:var(--orange);color:var(--orange)}
-.utility-chakra{width:15px;height:15px;flex:none;color:var(--navy-800);animation:chakraSpin 24s linear infinite}
-.utility-chakra-wrap{position:absolute;left:50%;top:0;transform:translate(-50%,-44%);z-index:6;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(18,40,68,.16);pointer-events:none}
-.utility-chakra-wrap .utility-chakra{width:27px;height:27px}
 
 /* ---------- Primitives ---------- */
 .eyebrow{font:700 11px 'JetBrains Mono';letter-spacing:.14em;color:var(--orange);text-transform:uppercase}
@@ -81,8 +64,6 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .wordmark{display:flex;align-items:center;gap:12px}
 .wordmark b{display:block;font-size:17px;font-weight:800;letter-spacing:.12em;color:var(--navy-900)}
 .wordmark small{display:block;color:var(--muted);font:500 8px 'Plus Jakarta Sans';letter-spacing:.02em;margin-top:3px;max-width:250px;line-height:1.4}
-.sampraan-mark{height:32px;width:32px;display:grid;place-items:center;background:linear-gradient(140deg,#f08c1e,#d95f07);clip-path:polygon(50% 0,100% 18%,89% 81%,50% 100%,11% 81%,0 18%)}
-.sampraan-mark svg{width:18px;height:18px;color:#fff}
 .action{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:10px 18px;border:1px solid var(--line);color:var(--navy-900);background:var(--panel);font-size:12.5px;font-weight:700;letter-spacing:.01em;border-radius:var(--radius-sm);transition:all .18s ease;box-shadow:var(--shadow-sm)}
 .action:hover{border-color:var(--orange);color:var(--orange);background:var(--orange-softer)}
 .action:disabled{opacity:.45;cursor:not-allowed;transform:none}
@@ -91,41 +72,6 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .action.text{border-color:transparent;padding-inline:6px;box-shadow:none;background:none;color:var(--orange)}
 .action.text:hover{background:var(--orange-soft)}
 .badge-soft{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--navy-800);background:var(--panel-3);border-radius:999px;padding:4px 10px}
-
-/* ---------- Government header ---------- */
-.gov-header{position:sticky;top:0;z-index:30;background:#ffffffee;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.gov-header-inner{max-width:1440px;margin:0 auto;padding:0 28px;height:78px;display:flex;align-items:center;gap:26px}
-.gov-brand{display:flex;align-items:center;gap:12px}
-.gov-brand .gov-brand-text b{display:block;font-size:19px;font-weight:800;letter-spacing:.1em;color:var(--navy-900);line-height:1.05}
-.gov-brand .gov-brand-text small{display:block;font-size:9px;color:var(--muted);line-height:1.45;margin-top:3px}
-.gov-badge{font-size:8.5px;font-weight:700;letter-spacing:.06em;color:var(--orange);background:var(--orange-soft);border:1px solid var(--orange-border);border-radius:999px;padding:2px 8px;margin-left:8px;white-space:nowrap}
-.gov-nav{display:flex;align-items:center;gap:4px;margin:0 auto}
-.gov-nav button{position:relative;border:0;background:none;font-size:13.5px;font-weight:600;color:var(--text);padding:9px 13px;border-radius:8px;transition:color .15s ease,background .15s ease}
-.gov-nav button:hover{color:var(--navy-900);background:var(--panel-2)}
-.gov-nav button.active{color:var(--orange)}
-.gov-nav button.active:after{content:'';position:absolute;left:12px;right:12px;bottom:1px;height:3px;border-radius:2px;background:var(--orange)}
-.gov-header-actions{display:flex;align-items:center;gap:13px;border-left:1px solid var(--line);padding-left:18px}
-.gov-chain{display:flex;align-items:center;gap:8px;white-space:nowrap;padding-right:16px;border-right:1px solid var(--line)}
-.gov-chain i{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 2.4s ease-in-out infinite;flex:none}
-.gov-chain-meta{display:grid;line-height:1.3}
-.gov-chain-meta b{font:700 10.5px 'JetBrains Mono';letter-spacing:.05em;color:var(--navy-900)}
-.gov-chain-meta small{font:700 10.5px 'JetBrains Mono';color:var(--orange)}
-.gov-user{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 7px;background:#fff;box-shadow:var(--shadow-sm)}
-.gov-user>svg{width:30px;height:30px;color:#fff;background:var(--navy-900);border-radius:50%;padding:6px}
-.gov-avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--navy-900);color:#fff;flex:none}
-.gov-user-meta{display:grid;line-height:1.3}
-.gov-user-meta span{font:600 8.5px 'JetBrains Mono';color:var(--subtle);letter-spacing:.03em;white-space:nowrap}
-.gov-user-meta b{font-size:11px;font-weight:700;color:var(--navy-900);white-space:nowrap}
-.gov-user .chev{color:var(--subtle)}
-.gov-logout{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--navy-900);background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;transition:all .15s ease}
-.gov-logout:hover{color:var(--danger);border-color:#f0c9c9;background:var(--danger-soft)}
-.gov-signin{display:flex;align-items:center;gap:8px;background:var(--orange);color:#fff;font-size:13px;font-weight:700;border:1px solid var(--orange);border-radius:10px;padding:10px 20px;box-shadow:0 6px 16px -8px rgba(230,106,10,.6)}
-.gov-signin:hover{background:var(--orange-strong)}
-.gov-menu-btn{display:none;width:38px;height:38px;place-items:center;border:1px solid var(--line);background:#fff;border-radius:var(--radius-sm);color:var(--navy-900)}
-.gov-mobile-nav{display:none;position:fixed;left:0;right:0;top:83px;z-index:29;background:#fff;border-bottom:1px solid var(--line);padding:6px 16px 12px;box-shadow:var(--shadow-md)}
-.gov-mobile-nav.open{display:grid}
-.gov-mobile-nav button{text-align:left;border:0;background:none;padding:11px 6px;font-size:13.5px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line-soft)}
-.gov-mobile-nav button.active{color:var(--orange)}
 
 /* ---------- Workspace shell (top-nav driven) ---------- */
 .workspace{min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
@@ -147,7 +93,6 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .hero-new:before{content:'';position:absolute;inset:0;opacity:.5;background:
   radial-gradient(30rem 22rem at 86% 12%,rgba(240,140,30,.14),transparent 62%),
   radial-gradient(26rem 20rem at 6% 88%,rgba(26,143,75,.08),transparent 60%)}
-.hero-india{position:absolute;right:1vw;bottom:0;width:min(50vw,820px);opacity:.3;pointer-events:none;color:#e2984e}
 .hero-inner{position:relative;max-width:1440px;margin:0 auto;padding:64px 28px 72px;display:grid;grid-template-columns:1.02fr .98fr;gap:4vw;align-items:center}
 .hero-left,.hero-right{position:relative;z-index:1}
 .hero-left h1{font-size:clamp(38px,4.6vw,62px);line-height:1.08;letter-spacing:-.035em;font-weight:800;margin:20px 0 22px;color:var(--navy-900)}
@@ -188,17 +133,6 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .orbit-node.tone-violet .orbit-icon{background:linear-gradient(140deg,#8a5fe0,#6a3fc4)}
 .orbit-node.tone-navy .orbit-icon{background:linear-gradient(140deg,#1c4f9e,#123567)}
 .orbit-delay-1 .orbit-icon{animation-delay:.6s}.orbit-delay-2 .orbit-icon{animation-delay:1.2s}.orbit-delay-3 .orbit-icon{animation-delay:1.8s}.orbit-delay-4 .orbit-icon{animation-delay:2.4s}
-/* Tricolor hero ribbon */
-.hero-ribbon{position:relative;height:34px;background:#fdf3e5;
-  background-image:
-   linear-gradient(90deg,rgba(240,140,30,0) 0%,rgba(240,140,30,.85) 8%,rgba(240,140,30,0) 26%),
-   linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.95) 8%,rgba(255,255,255,0) 26%),
-   linear-gradient(90deg,rgba(26,143,75,0) 0%,rgba(26,143,75,.8) 8%,rgba(26,143,75,0) 26%);
-  background-size:600px 4px,600px 4px,600px 4px;
-  background-repeat:repeat-x;
-  background-position:0 9px,0 17px,0 25px;
-  animation:ribbonFlow 26s linear infinite;
-  border-bottom:1px solid var(--line)}
 
 /* ---------- Trust strip ---------- */
 .proof-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:1400px;margin:28px auto 0;padding:16px 20px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);width:calc(100% - 56px)}
@@ -342,8 +276,6 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .gate-meta span{font:600 9.5px 'JetBrains Mono';color:var(--muted);letter-spacing:.08em}
 .gate-meta b{color:var(--navy-900)}
 .access-gate>code{display:block;text-align:center;margin-top:16px;font:600 9px 'JetBrains Mono';color:var(--subtle);letter-spacing:.1em}
-.public-footer{background:var(--navy-900);color:#b9c9e4}
-.public-footer .tricolor{height:4px}
 .footer-inner{max-width:1440px;margin:0 auto;padding:52px 28px 30px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:34px}
 .footer-brand .wordmark b{color:#fff;font-size:18px}
 .footer-brand .wordmark small{color:#9db9f9}
@@ -602,7 +534,6 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .auth-card{width:min(480px,100%);background:#fff;border:1px solid var(--line);border-radius:22px;padding:40px 42px 30px;box-shadow:var(--shadow-lg);position:relative}
 .auth-card:before{content:'';position:absolute;top:0;left:26px;right:26px;height:4px;border-radius:0 0 6px 6px;background:linear-gradient(90deg,#f08c1e 0 40%,#f3cfa4 40% 60%,#1a8f4b 60% 100%);opacity:.85}
 .auth-mark{width:56px;height:56px;border:1.5px solid var(--orange-border);background:var(--orange-soft);border-radius:16px;display:grid;place-items:center;margin-bottom:22px}
-.auth-mark .sampraan-mark{height:30px;width:30px}
 .auth-copy h1{font-size:32px;line-height:1.12;letter-spacing:-.035em;font-weight:800;margin:0 0 10px;color:var(--navy-900)}
 .auth-copy p{color:var(--muted);font-size:13.5px;line-height:1.65;margin:0 0 24px}
 .auth-form{display:grid;gap:16px}
@@ -683,16 +614,9 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .dark .workspace-panel,.dark .identity-card,.dark .auth-column,.dark .decision-column,.dark .mini-metric,.dark .module-visual,.dark .module-records,.dark .alert-hero,.dark .provenance-card,.dark .asset-table-panel,.dark .audit-table-panel,.dark .network-card{background:var(--panel);border-color:var(--line)}
 .dark .sampraan-input,.dark .sampraan-select,.dark .auth-form input{background:var(--panel-2);border-color:var(--line);color:var(--text)}
 .dark .sampraan-dialog{background:var(--panel);border-color:var(--line)}
-.dark .wordmark b,.dark .gov-brand-text b{color:#fff}
 .dark .landing,.dark .hero-new{background:var(--bg)}
 .dark .capabilities{background:var(--panel-2);border-color:var(--line)}
 .dark .capability-card{background:var(--panel);border-color:var(--line)}
-.dark .gov-header{background:rgba(11,21,38,.92);border-color:var(--line)}
-.dark .gov-nav button{color:var(--muted)}
-.dark .gov-nav button:hover{color:var(--text);background:var(--panel-3)}
-.dark .gov-user{background:var(--panel);border-color:var(--line)}
-.dark .gov-logout{color:var(--text);border-color:var(--line)}
-.dark .utility-bar{background:var(--panel-2);border-color:var(--line)}
 .dark .proof-strip{background:var(--panel-2);border-color:var(--line);color:var(--muted)}
 .dark .proof-strip span{color:var(--text)}
 .dark .final-new{background:var(--panel-2);border-color:var(--line)}
@@ -750,9 +674,7 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .dark .why-box.decision-proof{background:var(--panel-2);border-color:var(--line-soft)}
 .dark .evidence-block{background:var(--panel-2);border-color:var(--line)}
 .dark .table-empty p{color:var(--muted)}
-.dark .gov-header{background:rgba(11,21,38,.92)}
 .dark .auth-panel{background:var(--bg)}
-.dark .utility-a11y button{background:var(--panel);border-color:var(--line);color:var(--muted)}
 
 /* ---------- Responsive ---------- */
 @media (max-width:1280px){
@@ -767,29 +689,15 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
   .capability-grid{grid-template-columns:1fr 1fr}
   .footer-inner{grid-template-columns:1.4fr 1fr 1fr}
   .footer-col:last-child{display:none}
-}
-@media (max-width:1024px){
+}@media (max-width:1024px){
   .hero-inner{grid-template-columns:1fr;padding:52px 22px 56px;gap:44px}
   .orbit-wrap{width:min(78vw,440px)}
-  .hero-india{opacity:.1}
   .proof-strip{grid-template-columns:1fr 1fr}
   .security-grid{grid-template-columns:1fr;gap:30px}
   .command-grid{grid-template-columns:1fr}
   .decision-panel,.fabric-panel{min-height:0}
-  .gov-header-inner{gap:14px}
-  .gov-nav{display:none}
-}
-@media (max-width:800px){
-  .utility-inner{padding:5px 16px;gap:8px}
-  .utility-hide-m{display:none}
-  .gov-header-inner{padding:0 16px;height:66px}
-  .gov-brand .gov-brand-text small{display:none}
-  .gov-badge{display:none}
-  .gov-chain{display:none}
-  .gov-menu-btn{display:grid}
-  .gov-user-meta{display:none}
-  .gov-user{padding:5px}
-  .gov-mobile-nav{top:71px}
+
+}@media (max-width:800px){
   .workspace-content{padding:22px 14px 60px}
   .section-new{padding:60px 18px}
   .proof-strip{grid-template-columns:1fr;gap:14px;padding:22px 18px}
@@ -818,8 +726,8 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
   .footer-col:last-child{display:grid}
   .footer-brand{grid-column:span 2}
   .footer-base-inner{padding:14px 18px}
-}
-@media (max-width:460px){
+
+}@media (max-width:460px){
   .hero-left h1{font-size:34px}
   .intel-top{grid-template-columns:1fr}
   .special-heading{flex-direction:column;align-items:flex-start}
@@ -827,17 +735,13 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
   .mini-metric>strong{font-size:30px}
   .auth-card{padding:30px 22px 24px}
   .lifecycle-track{grid-template-columns:1fr}
-}
-@media (prefers-reduced-motion:reduce){
+
+}@media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
-}
 
-/* ---------- Reference-image alignment ---------- */
-.hero-edge{position:absolute;right:22px;top:70px;z-index:4;display:grid;justify-items:center;gap:10px}
-.hero-edge>span{writing-mode:vertical-rl;font:700 10.5px 'Plus Jakarta Sans';letter-spacing:.42em;text-transform:uppercase;color:var(--subtle)}
+}
 .edge-flag{width:18px;height:12px;border-radius:2px;background:linear-gradient(180deg,#f08c1e 0 33.4%,#ffffff 33.4% 66.7%,#1a8f4b 66.7% 100%);box-shadow:0 0 0 1px rgba(18,40,68,.12)}
-.ribbon-script{position:absolute;right:5%;bottom:6px;font-family:'Caveat',cursive;font-size:21px;font-weight:600;color:var(--green);transform:rotate(-2deg);z-index:2;text-shadow:0 1px 0 #fff}
 .lifecycle-band{background:var(--orange-softer);border-top:1px solid var(--orange-border)}
 .lifecycle-band .section-new{padding-top:56px;padding-bottom:60px}
 .lifecycle-track{align-items:center}
@@ -848,29 +752,21 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .validators-title{color:var(--navy-900);font-size:12px;font-weight:800;letter-spacing:.02em}
 .network-head span{font-size:13px;letter-spacing:.04em}
 .section-label h2{display:flex;align-items:center;gap:16px;font-size:clamp(26px,2.6vw,34px)}
-.section-label h2 .eyebrow-bar{width:44px;height:3px;margin:0}
-@media (max-width:1024px){
-  .hero-edge{display:none}
+.section-label h2 .eyebrow-bar{width:44px;height:3px;margin:0}@media (max-width:1024px){
   .proof-strip{grid-template-columns:repeat(2,1fr);width:calc(100% - 40px)}
   .proof-strip>span{border-left:0}
   .lifecycle-track{grid-template-columns:repeat(3,1fr);row-gap:22px}
   .life-arrow{display:none}
-  .ribbon-script{display:none}
-}
-@media (max-width:800px){
-  .utility-chakra-wrap{display:none}
-  .gov-header-inner{height:64px;gap:12px}
-  .gov-badge{display:none}
-  .gov-chain{display:none}
-  .gov-user,.gov-user-meta{min-width:0}
-  .gov-user-meta span,.gov-user-meta b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+
+}@media (max-width:800px){
   .hero-proof>span{padding:2px 14px}
   .capability-card{grid-template-columns:1fr}
   .capability-card h3{grid-column:1}
-}
-@media (max-width:460px){
+
+}@media (max-width:460px){
   .proof-strip{grid-template-columns:1fr}
   .lifecycle-track{grid-template-columns:1fr}
+
 }
 
 /* ==================================================================
@@ -990,18 +886,9 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
   .gov-logout span{display:none}
   .gov-signin{padding:10px 14px}
 }
-@media (max-width:1240px){
-  .gov-chain-meta small{display:none}
-  .gov-user{padding:6px 9px 6px 6px}
-  .gov-user-meta span{max-width:84px}
-}
 /* --- Nav: prevent wrap/collision on mid widths --- */
 @media (max-width:1180px){
   .gov-nav button{padding:7px 9px;font-size:9.5px}
-}
-@media (max-width:1300px){
-  .gov-nav{display:none}
-  .gov-menu-btn{display:grid}
 }
 
 /* ===== Post-login welcome hero (compact, role-aware) ===== */
@@ -1044,10 +931,7 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .sys-check.warn{border-color:var(--warn);color:var(--warn)}
 .system-status-did{display:flex;align-items:center;gap:9px;margin-top:11px;padding-top:11px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
 .system-status-did>span{font:600 9px 'JetBrains Mono';letter-spacing:.07em;color:var(--subtle)}
-.system-status-did code{font-size:10.5px;color:var(--muted);min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:1100px){.welcome-actions{grid-template-columns:repeat(2,1fr)}.system-status-grid{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:860px){.welcome-hero{grid-template-columns:1fr;gap:16px;padding:18px}.welcome-actions{grid-template-columns:1fr 1fr}.system-status-grid{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:560px){.welcome-actions{grid-template-columns:1fr}}
+.system-status-did code{font-size:10.5px;color:var(--muted);min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media (max-width:1100px){.welcome-actions{grid-template-columns:repeat(2,1fr)}.system-status-grid{grid-template-columns:repeat(3,1fr)}}@media (max-width:860px){.welcome-hero{grid-template-columns:1fr;gap:16px;padding:18px}.welcome-actions{grid-template-columns:1fr 1fr}.system-status-grid{grid-template-columns:repeat(2,1fr)}}@media (max-width:560px){.welcome-actions{grid-template-columns:1fr}}
 
 /* ===== Panel action affordances + fabric info bar ===== */
 .panel-action-static{display:flex;align-items:center;gap:6px;color:var(--subtle);font:600 10px 'JetBrains Mono';padding:6px 8px;border-radius:6px}
@@ -1056,29 +940,10 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 .fabric-info>span{flex:1;font-size:11.5px;color:var(--muted);line-height:1.45;min-width:0}
 .fabric-info>button{flex:none;display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid var(--orange-border);color:var(--orange);font:700 9.5px 'JetBrains Mono';letter-spacing:.06em;padding:6px 10px;border-radius:999px;transition:background .13s ease}
 .fabric-info>button:hover{background:var(--orange-soft)}
-.fabric-node{cursor:pointer}
-@media (max-width:900px){.fabric-info{flex-wrap:wrap}.fabric-info>span{flex-basis:100%}}
-
-/* ===== Workspace header overflow fix (long DID text must not push layout) ===== */
-.gov-header-inner>*,.gov-header-actions>*,.gov-user,.gov-user-meta,.gov-user-meta span,.gov-user-meta b{min-width:0}
-.gov-header-actions{flex-shrink:1;overflow:hidden}
-.gov-user{flex-shrink:1}
-.gov-user-meta{overflow:hidden}
-.gov-user-meta span,.gov-user-meta b{overflow:hidden;text-overflow:ellipsis}
-.gov-logout{flex:none}
-
-/* ===== Compact workspace header — same components, tighter chrome ===== */
-.utility-inner{min-height:34px;padding:4px 28px}
-.gov-header-inner{height:56px;gap:22px}
-.gov-nav button{padding:7px 12px}
-.gov-mobile-nav{top:95px}
-.workspace-content{padding:22px 28px 70px}
-@media (max-width:1280px){.workspace-content{padding:20px 22px 64px}}
-@media (max-width:800px){
-  .utility-inner{min-height:24px;padding:3px 14px}
-  .gov-header-inner{height:58px}
-  .gov-mobile-nav{top:87px}
+.fabric-node{cursor:pointer}@media (max-width:900px){.fabric-info{flex-wrap:wrap}.fabric-info>span{flex-basis:100%}}
+.workspace-content{padding:22px 28px 70px}@media (max-width:1280px){.workspace-content{padding:20px 22px 64px}}@media (max-width:800px){
   .workspace-content{padding:16px 14px 56px}
+
 }
 
 /* ===== Final polish: affordances, glass mobile nav, compact rhythm ===== */
@@ -1088,9 +953,4 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 /* Decision cards in the overview navigate to the evidence trail */
 .decision-card{cursor:pointer}
 .decision-card:hover{border-color:var(--orange);background:var(--panel)}
-/* Modern translucent (glass) mobile menu — dashboard stays visible underneath */
-.gov-mobile-nav{background:rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(140%);border:1px solid var(--line);border-radius:0 0 14px 14px;margin:0 8px;top:96px;box-shadow:0 18px 40px -18px rgba(18,40,68,.4)}
-.gov-mobile-nav button{border-radius:9px;transition:background .13s ease,color .13s ease}
-.gov-mobile-nav button:hover{background:var(--orange-soft);color:var(--navy-900)}
-@media (max-width:800px){.gov-mobile-nav{top:88px}}
-.dark .gov-mobile-nav{background:rgba(11,21,38,.86)}
+

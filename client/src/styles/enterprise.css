@@ -1,0 +1,65 @@
+/* ======================================================================
+   SAMPRAAN — Tailwind CSS v4 Base + Design Tokens
+   ====================================================================== */
+
+/* ---------- Root design tokens ---------- */
+:root {
+  --ink: #18191B;
+  --bg: #FFFFFF;
+  --soft: #F7F7F8;
+  --soft-2: #E6E7EB;
+  --card: #FFFFFF;
+
+  --electric: #4355D9;
+  --electric-hover: #312ecf;
+  --electric-soft: #e8eaff;
+  --electric-line: #d6dbe7;
+
+  --teal: #0F8B83;
+  --teal-hover: #0c7a73;
+  --teal-soft: #ecfdf5;
+  --teal-line: #a5f3cf;
+
+  --orange: #F97316;
+  --orange-hover: #d94f1e;
+  --orange-soft: #fff7f3;
+  --orange-line: #fbbf24;
+}
+
+/* ---------- Tailwind base ---------- */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- Custom overrides ---------- */
+/* Focus ring */
+:focus-visible {
+  outline: 2px solid var(--electric);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Selection */
+::selection {
+  background: var(--electric-soft);
+  color: var(--electric);
+}
+
+.dark ::selection {
+  background: #2b3568;
+  color: #eef1ff;
+}
+
+/* Scrollbar */
+* { scrollbar-width: thin; scrollbar-color: var(--electric-line) transparent; }
+
+/* Text wrapping */
+h1, h2, h3, h4 { text-wrap: balance; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}

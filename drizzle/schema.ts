@@ -626,3 +626,130 @@ export const assetApprovals = mysqlTable("asset_approvals", {
 
 export type AssetApproval = typeof assetApprovals.$inferSelect;
 export type InsertAssetApproval = typeof assetApprovals.$inferInsert;
+
+/* ================================================================== */
+/* SAMPRAAN ASSET INTELLIGENCE (TinyFish public research)              */
+/*                                                                     */
+/* These tables hold PUBLIC-RESEARCH material only. Nothing here is a  */
+/* copy of confidential asset content: the sanitization layer decides  */
+/* what metadata may leave SAMPRAAN, and only fetched public page      */
+/* excerpts are stored. Authorization never reads these tables — the   */
+/* existing RBAC/ABAC engine remains the sole authority.               */
+/* ================================================================== */
+
+/**
+ * One research run for one asset (optionally pinned to a content version).
+ *
+ * status lifecycle: PENDING → PROCESSING → DRAFT_READY → APPROVED
+ * terminal alternatives: REJECTED | FAILED | CANCELLED
+ *
+ * `sharedContext` stores the SANITIZED payload that was actually sent to the
+ * external provider (allowlisted public metadata only), so an operator can
+ * reconstruct exactly what left the platform.
+ */
+export const researchRequests = mysqlTable("research_requests", {
+  id: uuid("id").primaryKey(),
+  assetId: varchar("assetId", { length: 36 }).notNull().references(() => assets.id),
+  /** Content version this brief was requested against (nullable: registry-level). */
+  assetVersionId: varchar("assetVersionId", { length: 36 }).references(() => assetContentVersions.id),
+  requestedByIdentityId: varchar("requestedByIdentityId", { length: 36 }).notNull().references(() => identities.id),
+  /** Organization boundary resolved server-side from the initiating identity. */
+  organization: varchar("organization", { length: 180 }).notNull(),
+  question: varchar("question", { length: 500 }).notNull(),
+  /** Sanitized public metadata actually transmitted (allowlisted fields only). */
+  sharedContext: json("sharedContext").notNull(),
+  /** Which metadata CATEGORIES were shared — audit provenance, never content. */
+  sharedFields: json("sharedFields").notNull(),
+  status: mysqlEnum("status", ["PENDING", "PROCESSING", "DRAFT_READY", "APPROVED", "REJECTED", "FAILED", "CANCELLED"]).default("PENDING").notNull(),
+  /** Human-readable pipeline stage, mirroring stageTimeline's last entry. */
+  stage: varchar("stage", { length: 60 }).default("VALIDATING_PERMISSIONS").notNull(),
+  /** Ordered [{ stage, at }] progress evidence for the UI. */
+  stageTimeline: json("stageTimeline"),
+  /** Internal correlation id grouping the logs/audit rows of this run. */
+  correlationId: varchar("correlationId", { length: 64 }).notNull(),
+  provider: varchar("provider", { length: 40 }).default("TINYFISH").notNull(),
+  searchResultCount: int("searchResultCount").default(0).notNull(),
+  fetchedSourceCount: int("fetchedSourceCount").default(0).notNull(),
+  failureReason: varchar("failureReason", { length: 500 }),
+  startedAt: timestamp("startedAt"),
+  completedAt: timestamp("completedAt"),
+  createdAt: createdAt(),
+}, table => ({
+  assetIdx: index("research_requests_asset_idx").on(table.assetId),
+  statusIdx: index("research_requests_status_idx").on(table.status),
+  orgIdx: index("research_requests_organization_idx").on(table.organization),
+}));
+
+export type ResearchRequest = typeof researchRequests.$inferSelect;
+export type InsertResearchRequest = typeof researchRequests.$inferInsert;
+
+/**
+ * A public page retrieved through TinyFish Fetch for one research request.
+ * Stores the NORMALIZED public excerpt (bounded) plus its sha256 — never a
+ * confidential document, never an internal URL.
+ */
+export const researchSources = mysqlTable("research_sources", {
+  id: uuid("id").primaryKey(),
+  requestId: varchar("requestId", { length: 36 }).notNull().references(() => researchRequests.id),
+  /** 1-based rank within the request (stable citation label S1..Sn). */
+  position: int("position").notNull(),
+  title: varchar("title", { length: 300 }),
+  canonicalUrl: varchar("canonicalUrl", { length: 2048 }).notNull(),
+  domain: varchar("domain", { length: 255 }).notNull(),
+  /** Bounded verbatim excerpt of the public page (normalized text). */
+  excerpt: text("excerpt"),
+  /** Normalized summary stored for reproducibility (bounded). */
+  normalizedSummary: text("normalizedSummary"),
+  contentHash: varchar("contentHash", { length: 64 }).notNull(),
+  publishedDate: varchar("publishedDate", { length: 64 }),
+  retrievedAt: timestamp("retrievedAt").notNull(),
+  createdAt: createdAt(),
+}, table => ({
+  requestIdx: index("research_sources_request_idx").on(table.requestId),
+  uniquePosition: uniqueIndex("research_sources_request_position_idx").on(table.requestId, table.position),
+}));
+
+export type ResearchSource = typeof researchSources.$inferSelect;
+export type InsertResearchSource = typeof researchSources.$inferInsert;
+
+/**
+ * A reviewable research brief. Rows are IMMUTABLE revisions: an edit writes a
+ * new revision and marks the previous one SUPERSEDED, so the review history is
+ * tamper-evident and an approved hash always refers to exact content.
+ *
+ * Approval is HUMAN and mandatory: only an authorized reviewer distinct from
+ * the requester may move a DRAFT to APPROVED.
+ */
+export const researchBriefs = mysqlTable("research_briefs", {
+  id: uuid("id").primaryKey(),
+  requestId: varchar("requestId", { length: 36 }).notNull().references(() => researchRequests.id),
+  assetId: varchar("assetId", { length: 36 }).notNull().references(() => assets.id),
+  assetVersionId: varchar("assetVersionId", { length: 36 }).references(() => assetContentVersions.id),
+  /** 1-based revision number within the request. */
+  revision: int("revision").notNull(),
+  content: text("content").notNull(),
+  /** Structured citations [{ label, title, url, domain, retrievedAt, contentHash }]. */
+  sourceReferences: json("sourceReferences").notNull(),
+  /** Provenance of the text: EXTRACTIVE_NO_LLM today (no LLM provider configured). */
+  generator: varchar("generator", { length: 60 }).notNull(),
+  /** sha256 over the canonicalized content + source references. */
+  briefHash: varchar("briefHash", { length: 64 }).notNull(),
+  status: mysqlEnum("status", ["DRAFT", "APPROVED", "REJECTED", "SUPERSEDED"]).default("DRAFT").notNull(),
+  createdByIdentityId: varchar("createdByIdentityId", { length: 36 }).notNull().references(() => identities.id),
+  reviewerIdentityId: varchar("reviewerIdentityId", { length: 36 }).references(() => identities.id),
+  reviewedAt: timestamp("reviewedAt"),
+  reviewNote: varchar("reviewNote", { length: 300 }),
+  /** On-chain commitment of the approved hash (null until anchored). */
+  onChainTxHash: varchar("onChainTxHash", { length: 255 }),
+  onChainBlockNumber: bigint("onChainBlockNumber", { mode: "number" }),
+  /** Set on a revision superseded by a newer draft revision. */
+  supersededById: varchar("supersededById", { length: 36 }),
+  createdAt: createdAt(),
+}, table => ({
+  requestIdx: index("research_briefs_request_idx").on(table.requestId),
+  assetIdx: index("research_briefs_asset_idx").on(table.assetId),
+  uniqueRevision: uniqueIndex("research_briefs_request_revision_idx").on(table.requestId, table.revision),
+}));
+
+export type ResearchBrief = typeof researchBriefs.$inferSelect;
+export type InsertResearchBrief = typeof researchBriefs.$inferInsert;

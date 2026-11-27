@@ -64,6 +64,13 @@
       "when": 1790558736309,
       "tag": "0008_pqc_crypto_assurance",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1795609090056,
+      "tag": "0009_tinyfish_asset_intelligence",
+      "breakpoints": true
     }
   ]
 }

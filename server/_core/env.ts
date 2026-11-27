@@ -129,6 +129,15 @@ export function validateSecurityEnv(): void {
       "IPFS_API_URL is not set — production asset content requires the self-hosted Kubo IPFS node (e.g. http://127.0.0.1:5001/api/v0 on the node host).",
     );
   }
+  // ---------------------------------------------------------------- tinyfish
+  if (!process.env.TINYFISH_API_KEY || process.env.TINYFISH_API_KEY.trim().length === 0) {
+    // Optional capability: the platform boots and serves; Asset Intelligence
+    // reports "not configured" and every research route fails closed with a
+    // clear precondition error instead of pretending to work.
+    warnings.push(
+      "TINYFISH_API_KEY is not set — SAMPRAAN Asset Intelligence (public research) is disabled. Set the server-side key to enable it.",
+    );
+  }
   if (isProduction && process.env.PQC_KEY_PROVIDER === "local-dev" && process.env.PQC_ALLOW_DEV_KEYS_IN_PRODUCTION !== "1") {
     warnings.push(
       "PQC_KEY_PROVIDER=local-dev is ignored in production (server-derived post-quantum keys are demo material). Register holder-held ML-DSA-65 keys instead.",
@@ -163,6 +172,9 @@ export function describeEnvironment(): Record<string, unknown> {
     assetContentMasterKey: Boolean(process.env.ASSET_CONTENT_MASTER_KEY),
     ipfs: Boolean(process.env.IPFS_API_URL),
     graphSubgraph: Boolean(process.env.GRAPH_SUBGRAPH_URL),
+    // Presence only — the TinyFish credential is never described beyond this.
+    tinyFish: Boolean(process.env.TINYFISH_API_KEY && process.env.TINYFISH_API_KEY.trim().length > 0),
+    llmProvider: Boolean(process.env.BUILT_IN_FORGE_API_KEY),
     corsAllowlist: Boolean(process.env.CORS_ORIGIN),
     trustProxy: process.env.TRUST_PROXY === "1",
   };

@@ -113,6 +113,68 @@ Not used: PostgreSQL, NestJS, Prisma, Next.js, any third-party IPFS pinning serv
 
 ---
 
+## Frontend design system
+
+The UI is a neutral, organization-independent enterprise SaaS interface. There is no institutional,
+government or partner branding anywhere in the product.
+
+| Surface | File |
+|---|---|
+| Design tokens + every component override | `client/src/styles/enterprise.css` (loaded after `index.css`) |
+| Public product site | `client/src/pages/LandingPage.tsx` |
+| Authenticated shell (sidebar, top bar, account menu) | `client/src/components/AppShell.tsx` |
+| Dashboard KPI cards (real query data only) | `client/src/components/KpiRow.tsx` |
+| Brand mark / lockup / theme toggle | `client/src/components/brand.tsx` |
+| Branding configuration | `client/src/lib/brand.ts` |
+
+**Branding override.** Deployments can supply their own display name, tagline, workspace label, mark
+colours and optional wordmark image by setting `window.__SAMPRAAN_BRAND__` before the bundle loads:
+
+```html
+<script>window.__SAMPRAAN_BRAND__ = { productName: "Acme Trust", workspaceLabel: "Acme workspace" };</script>
+```
+
+Defaults are neutral SAMPRAAN branding. The override is presentation only — it never affects
+authorization, and a partial configuration is always valid (each field falls back to the default).
+
+## Asset Intelligence (TinyFish)
+
+Public technical research for a registered asset, with a mandatory human review step. Detailed
+documentation: **[docs/tinyfish-integration.md](docs/tinyfish-integration.md)**.
+
+- **What it does:** an authorized user asks a public research question about an asset (e.g. "which
+  IEC standards apply to this motor controller design?"); the backend sends ONLY sanitized public
+  metadata to TinyFish Search/Fetch, stores the retrieved public pages, and drafts a
+  **source-linked brief** that a *different* authorized reviewer must approve.
+- **Where it lives:** the **Assets** page → selected asset → **Asset Intelligence** panel. Same tRPC
+  router family (`research.*`), same design system, same audit trail — not a separate dashboard.
+- **What never leaves the platform:** asset content (encrypted or decrypted), CAD/engineering files,
+  source code, AES/DEK keys, DID private keys, credentials, session tokens, RBAC/ABAC policies,
+  internal URLs or private storage references. A fail-closed sanitization layer enforces this, and
+  only `PUBLIC`/`CONTROLLED` assets are eligible.
+- **Authority:** TinyFish cannot grant access, change policy, approve a version, move custody, sign a
+  transaction or approve its own output. Every decision stays inside SAMPRAAN's existing RBAC/ABAC
+  gate; cross-organization research is refused.
+- **No LLM configured:** the brief is deterministic and extractive (`generator: EXTRACTIVE_NO_LLM`)
+  — verbatim excerpts with citations, explicit `UNVERIFIED` flags, never a fabricated synthesis.
+- **Reuse, not duplication:** the VIEW authorization gate (`evaluateContentAccess`), audit events,
+  approval separation-of-duties rule and the best-effort anchoring workflow are all existing
+  modules. Only the brief **hash** is offered for anchoring; the deployed registry has no
+  research-brief method, so anchoring reports `SKIPPED` honestly (contract gap documented).
+
+Enable it by setting the server-side credential (never a `VITE_` variable):
+
+```bash
+TINYFISH_API_KEY=…        # unset ⇒ panel shows "not configured"; routes fail closed
+pnpm run verify:tinyfish  # LIVE Search + Fetch check (exit 2 = credential missing)
+```
+
+Tests: `pnpm exec vitest run server/modules/tinyfish server/research.router.security.test.ts`.
+**Live provider verification has not been performed in this environment** (no `TINYFISH_API_KEY`);
+the automated suites are mocked by design.
+
+---
+
 ## IPFS / Kubo
 
 Actual flow:

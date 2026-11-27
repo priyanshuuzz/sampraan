@@ -6,6 +6,12 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import "./index.css";
+// Enterprise design system (v2). Imported after the legacy stylesheet so the
+// neutral enterprise tokens and component overrides win by cascade order.
+import "./styles/enterprise.css";
+// Public product site + authenticated application layer.
+import "./styles/landing.css";
+import "./styles/app.css";
 
 // Presentation reliability: the session cookie is browser-wide (one cookie per
 // browser profile, shared by every tab). When the server-side identity

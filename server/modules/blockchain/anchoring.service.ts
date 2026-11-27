@@ -255,6 +255,46 @@ export class AnchoringService {
     return result;
   }
 
+  /**
+   * Anchor an APPROVED research brief by HASH only.
+   *
+   * CONTRACT GAP (documented, not bypassed): the deployed
+   * SampraanAssetRegistry exposes no research-brief commitment method, and
+   * re-minting is forbidden, so there is no authorized contract call that can
+   * carry this digest today. Rather than fabricate a transaction hash, the
+   * outcome is reported honestly as SKIPPED and recorded in the audit trail —
+   * exactly like anchorAssetVersion. The brief's hash remains in the read model
+   * (research_briefs.briefHash) and will be anchorable once the smallest safe
+   * contract change ships (see docs/tinyfish-integration.md).
+   *
+   * The full brief text, fetched page content, keys and credentials are never
+   * passed to this method — only the digest.
+   */
+  async anchorResearchBrief(input: {
+    assetKey: string;
+    briefHash: string;
+    reviewerDid: string;
+  }): Promise<AnchorResult> {
+    if (!/^[0-9a-f]{64}$/i.test(input.briefHash)) {
+      const result: AnchorResult = { outcome: "FAILED", reason: "Refusing to anchor a research brief without a valid sha256 digest" };
+      await persistAnchorAudit({ action: "RESEARCH_BRIEF", resourceId: input.assetKey, result });
+      return result;
+    }
+    const result: AnchorResult = {
+      outcome: "SKIPPED",
+      reason: besuBlockchainService
+        ? "The deployed SampraanAssetRegistry has no research-brief commitment method; the approved hash is recorded in the read model and audit trail until an authorized contract upgrade"
+        : "Blockchain is not configured (MOCK mode); the approved research hash is not anchored on-chain",
+    };
+    await persistAnchorAudit({
+      action: "RESEARCH_BRIEF",
+      resourceId: input.assetKey,
+      result,
+      metadata: { briefHash: input.briefHash, reviewerDid: input.reviewerDid, hashOnly: true },
+    });
+    return result;
+  }
+
   private requireOperatorKey(): string {
     const config = besuBlockchainService?.config;
     if (!config?.privateKey) {

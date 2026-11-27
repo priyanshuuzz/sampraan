@@ -72,6 +72,7 @@ import { assetContentRouter } from "./modules/asset-content/asset-content.router
 import { stepUpPurposeFor } from "./modules/asset-content/asset-content.router";
 import { governanceRouter } from "./modules/governance/governance.router";
 import { assuranceRouter } from "./modules/crypto-assurance/assurance.router";
+import { assetIntelligenceRouter } from "./modules/tinyfish/asset-intelligence.router";
 
 /** Extract the session token from a raw Cookie header (null when absent). */
 function extractSessionCookie(cookieHeader: unknown): string | null {
@@ -1549,6 +1550,16 @@ export const appRouter = router({
    * consumes exactly once. See modules/crypto-assurance/.
    */
   assurance: assuranceRouter,
+  /**
+   * ASSET INTELLIGENCE (TinyFish public research).
+   *
+   * Public-web research about a registered asset: sanitized public metadata
+   * leaves the platform, public sources are retrieved, and a DRAFT brief must
+   * be approved by an authorized human (never the requester) before it can be
+   * associated with the asset. Authorization reuses evaluateContentAccess and
+   * the existing RBAC/ABAC roles; TinyFish has no authority here.
+   */
+  research: assetIntelligenceRouter,
 });
 
 export type AppRouter = typeof appRouter;
