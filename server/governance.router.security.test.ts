@@ -408,6 +408,20 @@ describe("governance: auditor surfaces (§11–§14)", () => {
   });
 });
 
+describe("governance: ledger availability (§1)", () => {
+  it("reports an unreachable node as PRECONDITION_FAILED, not a generic 500", async () => {
+    chainMocks.listGovernanceProposals.mockRejectedValueOnce(new Error("connect ECONNREFUSED 127.0.0.1:8545"));
+    await expect(callerFor(makeUser({ role: "admin" })).proposals.list()).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+    });
+  });
+
+  it("does not mask an intentional authorization error as an outage", async () => {
+    chainMocks.getGovernanceStatus.mockRejectedValueOnce(new TRPCError({ code: "FORBIDDEN", message: "not permitted" }));
+    await expect(callerFor(makeUser()).proposals.status()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
 describe("governance: multisig proposals (§1, §2)", () => {
   it("non-admins cannot create governance proposals", async () => {
     wireActor({ roles: ["MANAGER"] });

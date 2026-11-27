@@ -279,6 +279,28 @@ function governanceUnavailable(): TRPCError {
   });
 }
 
+/**
+ * Ledger reads fail closed with a typed, retryable error.
+ *
+ * A stopped or unreachable node used to surface as INTERNAL_SERVER_ERROR
+ * ("The request could not be completed safely"), which reads like an
+ * application bug and gives the operator no retry guidance. The chain being
+ * down is an availability condition, not a server fault: report it as a
+ * precondition the caller can retry once infrastructure is back.
+ */
+async function governanceRead<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof TRPCError) throw error;
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "Governance contract is unreachable — the ledger returned no state. Retry once the node is available.",
+      cause: error,
+    });
+  }
+}
+
 async function resolveOnChainWallet(targetDid: string, displayName: string): Promise<string> {
   const operatorKey = besuBlockchainService?.config.privateKey ?? null;
   if (!besuBlockchainService || !operatorKey) throw governanceUnavailable();
@@ -1201,17 +1223,20 @@ export const governanceRouter = router({
       .input(z.object({ proposalId: z.string().regex(/^\d+$/) }))
       .query(async ({ input }) => {
         if (!besuBlockchainService) throw governanceUnavailable();
-        return besuBlockchainService.getGovernanceProposal({ proposalId: BigInt(input.proposalId) });
+        const service = besuBlockchainService;
+        return governanceRead(() => service.getGovernanceProposal({ proposalId: BigInt(input.proposalId) }));
       }),
 
     list: protectedProcedure.query(async () => {
       if (!besuBlockchainService) throw governanceUnavailable();
-      return besuBlockchainService.listGovernanceProposals({ limit: 50 });
+      const service = besuBlockchainService;
+      return governanceRead(() => service.listGovernanceProposals({ limit: 50 }));
     }),
 
     status: protectedProcedure.query(async () => {
       if (!besuBlockchainService) throw governanceUnavailable();
-      return besuBlockchainService.getGovernanceStatus();
+      const service = besuBlockchainService;
+      return governanceRead(() => service.getGovernanceStatus());
     }),
   }),
 
