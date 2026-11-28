@@ -57,6 +57,7 @@ import {
   fingerprintNonce,
 } from "./modules/did/did-auth.service";
 import { buildAssetProvenance } from "./modules/provenance/provenance.service";
+import { aiRouter } from "./modules/ai/ai.router";
 import { graphQueryService } from "./modules/graph/graph.service";
 import { isDuplicateEntryError } from "./modules/db/db-errors";
 import { describeError } from "./common/error-handler";
@@ -98,6 +99,11 @@ const did = z
 
 export const appRouter = router({
   system: systemRouter,
+  /**
+   * AI intelligence layer (provider-agnostic). Explanations are advisory and
+   * evidence-grounded; no procedure here mutates governed state.
+   */
+  ai: aiRouter,
   /**
    * Controlled asset CONTENT (versions, encrypted storage, integrity) —
    * every procedure authorizes server-side through evaluateContentAccess.

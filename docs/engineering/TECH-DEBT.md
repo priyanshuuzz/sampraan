@@ -20,6 +20,11 @@ Status values: **Open** · **Mitigated** (contained, still present) · **Fixed**
 | T-14 | Duplicate export logic | Audit JSON export lives inside a page component rather than a service | Low | Open — move to a server endpoint when compliance packs (M1) land |
 | T-15 | Chart primitive | `client/src/components/ui/chart.tsx` injects a static style block with `dangerouslySetInnerHTML` | Low | Accepted — no user input reaches it |
 | T-16 | Secrets in dev | `.env` carries a dev operator key and master key for local runs | Low | Accepted — dev-only values; production must inject its own |
+| T-17 | AI providers | Adapters tested with mocked HTTP only; no live Ollama/vLLM run in this environment | Medium | Open — no latency/throughput claim until measured |
+| T-18 | AI retrieval | No embeddings, vector index or document ingestion; semantic search over asset content absent | Medium | Open — MySQL FULLTEXT first, Qdrant only if justified |
+| T-19 | AI egress policy | `AI_ALLOW_EXTERNAL` is process-wide; no per-organization authorization for external models | Medium | Open — must precede any external provider use with customer data |
+| T-20 | AI quota | No per-actor/per-org model budget or concurrency cap | Medium | Open — relies on HTTP rate limiting today |
+| T-21 | Actor helper | `requireActor` now shared via `authorization/actor.service`; AUDITOR organization scoping still role-based only | Medium | Mitigated — two-tenant proof still missing (see T-11) |
 
 ## Working rules
 

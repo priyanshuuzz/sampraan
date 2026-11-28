@@ -2,7 +2,7 @@
 
 Living document. Counts in `generated-inventory.md` are produced by `pnpm run harness:inventory`; this file explains the boundaries those counts sit inside.
 
-_Last traced: 27 November 2026 — 25 routers, 124 procedures (100 protected / 16 public / 8 admin), 36 tables, 10 migrations._
+_Last traced: 28 November 2026 — 26 routers, 126 procedures, 36 tables, 10 migrations._
 
 ---
 
@@ -20,6 +20,7 @@ Express  ── security middleware: CSP, nosniff, frame-deny, rate limit, CORS 
    │        ├── audit / provenance      (read model: audit_events, chain events)
    │        ├── asset-content           (AES-256-GCM envelope, version gate)
    │        ├── governance              (multisig, lifecycle, transfer/dispute)
+   │        ├── ai                      (provider gateway · tool allowlist · evidence-grounded provenance)
    │        └── tinyfish research       (sanitize → URL guard → search → fetch → brief → human review)
    │
    ├── MySQL 8 (Drizzle, 36 tables)   ← the system of record for identity, policy, assets, audit
@@ -42,6 +43,7 @@ The chain is an **evidence layer**, not a database: `anchoring.service.ts` recor
 | Blockchain provenance | `blockchain_anchors`, `chain_events` (indexed) | `blockchain`, `provenance`, `governance` | Besu RPC, operator key |
 | Audit & compliance | `audit_events`, `security_alerts` | `audit`, `alerts`, `observatory` | every module writes here |
 | Intelligence | `research_requests`, `research_sources`, `research_briefs` | `research`, `intelligence` | TinyFish, throttling, human review |
+| AI intelligence | no tables (reads audit/provenance) | `ai` (`status`, `provenanceExplain`) | provider adapters, tool gateway, audit |
 | Platform | `system`, `health`, settings | `system`, `health` | DB, Kubo probe, chain probe |
 
 Rule: a module reads only its own tables plus published read-model views. Cross-module writes go through the owning module's service, not a direct table write.
@@ -84,6 +86,7 @@ Rule: a module reads only its own tables plus published read-model views. Cross-
 | Chain outage degrades governance reads | Medium | Typed 412 + honest UI (fixed) |
 | In-memory rate limit & login throttle | Medium | Single-instance only (T-3) |
 | No CI before this change | High (regressions) | `.github/workflows/ci.yml` + `harness:gate` (added) |
+| AI egress / prompt-driven tool abuse | High | external hosts gated by `AI_ALLOW_EXTERNAL`; server-selected tools; grounded output (`docs/engineering/AI-THREAT-MODEL.md`) |
 | Frontend concentrated in `pages/Home.tsx` (~300 dense lines) | Medium | Extract per-page modules when touched; do not rewrite wholesale |
 | No browser E2E suite | Medium | Manual verification only (T-4) |
 | Cross-org collaboration is data-model-only | Medium | Requires explicit design before implementation |

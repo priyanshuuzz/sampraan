@@ -1,10 +1,11 @@
 # Generated repository inventory
 
-_Generated 2026-11-27T22:55:21.272Z by `pnpm run harness:inventory`. Do not edit by hand — the source of truth is the code._
+_Generated 2026-11-28T16:48:52.500Z by `pnpm run harness:inventory`. Do not edit by hand — the source of truth is the code._
 
 ## Router modules mounted on `appRouter`
 
 - `system`
+- `ai`
 - `content`
 - `response`
 - `did`
@@ -32,8 +33,8 @@ _Generated 2026-11-27T22:55:21.272Z by `pnpm run harness:inventory`. Do not edit
 
 ## Procedure surface
 
-- **124** procedures across 105 server files (8 router files).
-- Guard distribution: protectedProcedure=100, publicProcedure=16, adminProcedure=8.
+- **126** procedures across 113 server files (9 router files).
+- Guard distribution: protectedProcedure=102, publicProcedure=16, adminProcedure=8.
 
 ## Database
 
@@ -79,7 +80,7 @@ _Generated 2026-11-27T22:55:21.272Z by `pnpm run harness:inventory`. Do not edit
 
 ## Verification assets
 
-- 46 test files, ~596 declared cases.
+- 47 test files, ~615 declared cases.
 
 ## Frontend surface
 

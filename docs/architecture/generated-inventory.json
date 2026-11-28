@@ -1,7 +1,8 @@
 {
-  "generatedAt": "2026-11-27T22:55:21.272Z",
+  "generatedAt": "2026-11-28T16:48:52.500Z",
   "appRouterMounts": [
     "system",
+    "ai",
     "content",
     "response",
     "did",
@@ -27,9 +28,9 @@
     "asset",
     "research"
   ],
-  "procedureTotal": 124,
+  "procedureTotal": 126,
   "proceduresByName": {
-    "protectedProcedure": 100,
+    "protectedProcedure": 102,
     "publicProcedure": 16,
     "adminProcedure": 8
   },
@@ -86,8 +87,8 @@
     "0009_tinyfish_asset_intelligence"
   ],
   "migrationSqlFiles": 10,
-  "testFileCount": 46,
-  "testCaseCount": 596,
+  "testFileCount": 47,
+  "testCaseCount": 615,
   "pages": [
     "client/src/pages/GovernancePage.tsx",
     "client/src/pages/Home.tsx",

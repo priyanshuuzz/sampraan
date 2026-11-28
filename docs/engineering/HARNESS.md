@@ -124,5 +124,8 @@ Incomplete / follow-ups:
 | `docs/architecture/generated-inventory.md` | regenerated snapshot of routers/tables/migrations/tests |
 | `docs/engineering/MODULE-CATALOG.md` | existing vs proposed capability, prioritisation |
 | `docs/engineering/TECH-DEBT.md` | debt register with severity and status |
+| `docs/engineering/OPEN-SOURCE-EVALUATION.md` | verified licenses + technology decisions |
+| `docs/engineering/AI-THREAT-MODEL.md` | AI threats, controls and open risks |
+| `docs/engineering/CHANGE-LOG.md` | per-module implementation records |
 | `docs/security-audit-2026-11.md` | security findings and evidence |
 | `docs/DEMO-RUNBOOK.md` | repeatable environment + demo procedure |

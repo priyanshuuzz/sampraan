@@ -25,6 +25,8 @@ Legend: **Exists** (usable today) · **Partial** (foundation present, workflow i
 | Cross-organization collaboration | Absent | `organization` is a scope field only; no partner model |
 | Webhooks / integration management | Absent | no table, no signing, no retry queue |
 | Analytics / operational reporting | Partial | `observatory` counters only |
+| AI intelligence layer | Partial (new) | `ai` router, provider adapters, tool gateway, grounded provenance explanations — see `docs/architecture/AI-INTELLIGENCE.md` |
+| Semantic retrieval / document ingestion | Absent | designed in `AI-INTELLIGENCE.md` §5; no index, no OCR, no embeddings |
 
 ---
 
@@ -82,6 +84,10 @@ Each of these touches authorization or an external boundary. Implementing them i
 
 ---
 
-## 4. Module acceptance gate (all modules)
+## 4. Delivered out of catalog order
+
+**AI intelligence layer (Modules 2 + 7 foundation)** shipped before M1 because it required no schema change and reused existing audit/provenance evidence. Delivered: provider-agnostic gateway, egress-gated adapters, allowlisted tool gateway, evidence-grounded provenance explanations, 19 tests. Module 2 is now "Partial": lifecycle explanation exists, anomaly detection does not. Classification (Module 1), risk engine (Module 3), policy drafting (Module 4), compliance packs (M1), knowledge retrieval (Module 8) and automation (Module 9) remain unbuilt.
+
+## 5. Module acceptance gate (all modules)
 
 Before a module is marked complete it must satisfy `docs/engineering/HARNESS.md` §6 and add: one spec entry, one change record, migration journal update (if any), inventory regeneration, and at least one negative security test.

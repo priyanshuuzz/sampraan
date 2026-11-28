@@ -33,6 +33,7 @@ import { createHash } from "node:crypto";
 import { keccak256, toUtf8Bytes, verifyMessage } from "ethers";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../../_core/trpc";
+import { hasRole, requireActor, type Actor } from "../authorization/actor.service";
 import {
   applyIdentityRoles,
   countActiveAdminIdentities,
@@ -49,7 +50,6 @@ import {
   getAssetTransferRequest,
   getKeyRecoveryRequest,
   getIdentityById,
-  getIdentityByLinkedUserId,
   getIdentityRolesAndPermissions,
   getMintRequest,
   listAssetDisputes,
@@ -160,37 +160,8 @@ const classification = z.enum(["PUBLIC", "CONTROLLED", "SENSITIVE", "HIGHLY_SENS
 /** Reasons are mandatory on every privileged mutation (document §6). */
 const reasonSchema = z.string().trim().min(3).max(300);
 
-type Actor = NonNullable<Awaited<ReturnType<typeof getIdentityByLinkedUserId>>> & {
-  roles: string[];
-  permissions: string[];
-};
-
-/**
- * Session→identity resolution with lifecycle + role context. EVERY procedure
- * starts here: the acting identity is derived from the session user id.
- */
-async function requireActor(user: { id: number } | null): Promise<Actor> {
-  if (!user) throw new TRPCError({ code: "UNAUTHORIZED", message: "Authentication required" });
-  const identity = await getIdentityByLinkedUserId(user.id);
-  if (!identity) {
-    throw new TRPCError({ code: "FORBIDDEN", message: "No SAMPRAAN identity is linked to this session" });
-  }
-  // Lifecycle gate (document §19): only VERIFIED identities may perform
-  // protected operations. The session gate already fails closed for
-  // non-ACTIVE identities; this re-check defends against read-model drift.
-  if (identity.lifecycleState !== "VERIFIED" || identity.status !== "ACTIVE") {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: `Identity lifecycle is ${identity.lifecycleState}; protected operations are blocked`,
-    });
-  }
-  const { roles, permissions } = await getIdentityRolesAndPermissions(identity.id);
-  return Object.assign(identity, { roles, permissions });
-}
-
-function hasRole(actor: Actor, role: string): boolean {
-  return actor.roles.includes(role);
-}
+// Actor resolution lives in ../authorization/actor.service so every module
+// (governance, AI, future modules) shares one lifecycle + role gate.
 
 /** Admin OR the acting identity itself (self-service procedures). */
 function assertAdmin(actor: Actor, what: string): void {
