@@ -8,9 +8,6 @@ SAMPRAAN is a permissioned-blockchain platform for enterprise digital asset mana
 
 ---
 
-## SIH 2026 Context
-
-Built for **Smart India Hackathon 2026**, **Problem Statement 26125** — **Bharat Electronics Limited (BEL)**, theme **Blockchain & Cybersecurity**.
 
 ### A. From the problem statement
 
