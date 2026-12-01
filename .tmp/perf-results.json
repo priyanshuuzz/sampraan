@@ -1,0 +1,42 @@
+{
+  "baseUrl": "http://127.0.0.1:3100",
+  "generatedAt": "2026-11-29T14:46:40.504Z",
+  "results": {
+    "assets.list": {
+      "requests": 200,
+      "concurrency": 10,
+      "errors": 200,
+      "p50_ms": 8.2,
+      "p95_ms": 22.6,
+      "p99_ms": 31.9,
+      "max_ms": 32.1
+    },
+    "audit.list": {
+      "requests": 200,
+      "concurrency": 10,
+      "errors": 200,
+      "p50_ms": 6.4,
+      "p95_ms": 11,
+      "p99_ms": 13.4,
+      "max_ms": 13.4
+    },
+    "compliance.list": {
+      "requests": 200,
+      "concurrency": 10,
+      "errors": 200,
+      "p50_ms": 6,
+      "p95_ms": 8.7,
+      "p99_ms": 9.8,
+      "max_ms": 10.2
+    },
+    "identities.list": {
+      "requests": 200,
+      "concurrency": 10,
+      "errors": 200,
+      "p50_ms": 5.6,
+      "p95_ms": 8.8,
+      "p99_ms": 9.3,
+      "max_ms": 9.4
+    }
+  }
+}

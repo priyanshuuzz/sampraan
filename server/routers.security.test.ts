@@ -238,6 +238,9 @@ describe("assets.authorizeTransfer — actor-linked-identity model", () => {
 
   it("throws PRECONDITION_FAILED for a revoked asset before any policy evaluation", async () => {
     mockedGetAssetById.mockResolvedValue({ ...activeAsset, status: "REVOKED" });
+    // Same organization as the asset owner: the tenant gate passes, so the
+    // lifecycle precondition under test is what rejects the call.
+    mockedGetIdentityByLinkedUserId.mockResolvedValue(activeIdentity);
     const caller = appRouter.createCaller(makeContext(makeUser()));
     await expect(
       caller.assets.authorizeTransfer(transferInput)
@@ -248,17 +251,12 @@ describe("assets.authorizeTransfer — actor-linked-identity model", () => {
   it("DENIES an authenticated user with no linked SAMPRAAN identity (never evaluates as ACTIVE)", async () => {
     mockedGetIdentityByLinkedUserId.mockResolvedValue(undefined);
     const caller = appRouter.createCaller(makeContext(makeUser()));
-    const result = await caller.assets.authorizeTransfer(transferInput);
-
-    expect(result.decision).toBe("DENY");
-    expect(result.transaction).toBeNull();
-    // The denial is still audited, with a nullable actor identity.
-    expect(mockedCreateAuditEvent).toHaveBeenCalledTimes(1);
-    const auditCall = mockedCreateAuditEvent.mock.calls[0][0];
-    expect(auditCall.actorIdentityId).toBeNull();
-    expect(auditCall.action).toBe("AUTHORIZATION_DENIED");
-    expect(auditCall.metadata).toMatchObject({ actorOpenId: "user-open-1" });
-    // No authorization_decision row is possible without a registered identity.
+    // TENANT FIX: without a linked identity there is no organization scope, so
+    // the asset is not addressable at all (NOT_FOUND, no existence oracle).
+    // The policy engine is never reached for an unscoped actor.
+    await expect(caller.assets.authorizeTransfer(transferInput)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
     expect(mockedCreateDecision).not.toHaveBeenCalled();
   });
 
@@ -454,13 +452,11 @@ describe("assets.authorizeTransfer — client input cannot bypass policy", () =>
 
     // Zod strips unknown keys, so the call proceeds with the DB
     // classification. What must NOT happen: ALLOW based on these fields.
-    const result = await caller.assets.authorizeTransfer(malicious);
-
-    // No linked SAMPRAAN identity => the actor never evaluates as ACTIVE.
-    expect(result.decision).toBe("DENY");
-    expect(result.decision).not.toBe("ALLOW");
-    expect(result.reason).not.toContain("PUBLIC");
-    expectAuditActorRecorded();
+    // A session with no linked identity has no tenant scope, so the asset is
+    // not addressable — strictly stronger than a policy DENY.
+    await expect(caller.assets.authorizeTransfer(malicious)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
   });
 
   it("denies HIGHLY_SENSITIVE transfer for a USER even with stepUpAuthenticated asserted", async () => {
@@ -468,16 +464,14 @@ describe("assets.authorizeTransfer — client input cannot bypass policy", () =>
     mockedGetAssetById.mockResolvedValue(activeAsset);
     mockedGetIdentityById.mockResolvedValue(activeOwnerIdentity);
 
-    const result = await caller.assets.authorizeTransfer({
-      assetId: activeAsset.id,
-      stepUpAuthenticated: true, // stripped, but assert worst case
-    } as unknown as Parameters<typeof caller.assets.authorizeTransfer>[0]);
-
-    // No linked SAMPRAAN identity: the engine denies before classification
-    // policies are even consulted.
-    expect(result.decision).toBe("DENY");
-    expect(result.transaction).toBeNull();
-    expectAuditActorRecorded();
+    // No linked SAMPRAAN identity: no tenant scope, so the asset is not
+    // addressable. The call never reaches classification policy.
+    await expect(
+      caller.assets.authorizeTransfer({
+        assetId: activeAsset.id,
+        stepUpAuthenticated: true, // stripped, but assert worst case
+      } as unknown as Parameters<typeof caller.assets.authorizeTransfer>[0]),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("evaluates a suspended actor identity as DENY (no hard-coded ACTIVE)", async () => {
@@ -669,11 +663,12 @@ describe("session-identity isolation (server-resolved actor)", () => {
     } as unknown as Parameters<typeof caller.assets.authorizeTransfer>[0];
 
     mockedGetIdentityByLinkedUserId.mockResolvedValue(undefined);
-    const result = await caller.assets.authorizeTransfer(hostile);
-
-    // The session's user has NO linked identity ⇒ DENY regardless of the
-    // spoofed fields; no decision row for the spoofed identity either.
-    expect(result.decision).toBe("DENY");
+    // The session's user has NO linked identity ⇒ no tenant scope, so the
+    // asset is not addressable regardless of the spoofed fields; no decision
+    // row is written for the spoofed identity either.
+    await expect(caller.assets.authorizeTransfer(hostile)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
     expect(mockedCreateDecision).not.toHaveBeenCalled();
   });
 });

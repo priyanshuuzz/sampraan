@@ -10,6 +10,7 @@ import { z } from "zod";
 import { protectedProcedure, router } from "../../_core/trpc";
 import { createAuditEvent, getAssetById } from "../../db";
 import { requireActor } from "../authorization/actor.service";
+import { requireAssetVisible, resolveTenantScope } from "../authorization/tenant-scope";
 import { aiStatus } from "./gateway";
 import { canExplainProvenance, explainProvenance } from "./provenance-intelligence";
 import { listAgentTools } from "./tool-gateway";
@@ -31,6 +32,15 @@ export const aiRouter = router({
       const actor = await requireActor(ctx.user);
       const asset = await getAssetById(input.assetId);
       if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+
+      // TENANT SCOPE (SEC-05, P0): canExplainProvenance grants every AUDITOR
+      // role access to ANY asset — that rule was written for an
+      // organization-wide auditor, but it was applied across organizations.
+      // The explanation includes the custodian of record, the full indexed
+      // history and transaction hashes, so a foreign-organization auditor
+      // could exfiltrate confidential provenance from a row id alone. Scoped
+      // FIRST (NOT_FOUND, no existence oracle), then the role gate runs.
+      await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
 
       if (!canExplainProvenance(actor, asset)) {
         await createAuditEvent({

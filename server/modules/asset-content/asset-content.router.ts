@@ -34,6 +34,7 @@ import {
   type ContentResource,
 } from "./content.service";
 import { assetFilePolicy } from "./file-policy";
+import { assetVisibleToScope, resolveTenantScope } from "../authorization/tenant-scope";
 
 /**
  * Controlled asset content router.
@@ -113,6 +114,35 @@ async function authorizeContentOperation(input: {
 }> {
   const asset = await getAssetById(input.assetId);
   if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+
+  // TENANT SCOPE (SEC-04, P0): content is the most sensitive read path in the
+  // product, yet this gate was purely permission/ownership-based while the
+  // registry reads were organization-scoped. evaluateContentAccess deliberately
+  // grants VIEW to any identity holding asset:read on a non-HIGHLY_SENSITIVE
+  // asset (that is how ORG-wide auditors inspect), so a foreign-organization
+  // auditor could name an asset/version id and receive another tenant's
+  // DECRYPTED plaintext. The organization is resolved from the session's linked
+  // identity only, and a foreign asset is NOT_FOUND (no existence oracle).
+  const tenantScope = await resolveTenantScope(input.ctx.user);
+  if (!(await assetVisibleToScope(tenantScope, asset))) {
+    await createAuditEvent({
+      actorIdentityId: null,
+      action: "ASSET_CONTENT_TENANT_DENIED",
+      resourceType: "ASSET",
+      resourceId: asset.assetId,
+      decision: "DENY",
+      reason: "Requested content belongs to another organization",
+      metadata: {
+        source: "asset-content",
+        requestedAction: input.action,
+        versionId: input.versionId ?? null,
+        actorOpenId: input.ctx.user.openId,
+      },
+    }).catch(() => undefined);
+    scheduleIntelligenceScan();
+    throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+  }
+
   const actor = await resolveActor(input.ctx);
   // Purpose must be computed over the asset's ROW id (uuid) — the same id the
   // step-up router resolves and binds challenges to. Never the business key.

@@ -1,0 +1,9 @@
+{
+  "prompt": "Slow, cinematic product film of a floating dark-glass security dashboard in deep navy (#14213D) space. Elegant frosted glass panels drift into frame in soft parallax, edge-lit with a thin indigo (#4355D9) glow. Inside the panels, abstract rows of verified data resolve one by one: each row settles and a small circular check mark fills with teal (#0F8B83) light, sending a delicate ripple across the glass. Fine luminous connection lines trace between panels like a trust graph, then converge into a single stable, softly pulsing core. Shallow depth of field, volumetric haze, subtle lens bloom, premium enterprise SaaS aesthetic, restrained motion, no camera shake. Deep navy and near-black background, indigo and teal accents, soft white highlights. Absolutely no text, no lettering, no logos, no user interface labels, no numbers, no people.",
+  "aspect_ratio": "16:9",
+  "duration": 8,
+  "resolution": "720p",
+  "generate_audio": false,
+  "num_videos": 1,
+  "person_generation": "allow_adult"
+}

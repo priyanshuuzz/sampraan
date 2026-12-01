@@ -1,0 +1,27 @@
+# Response headers for SAMPRAAN's static assets on Cloudflare Workers.
+#
+# The Worker (worker/index.js) is invoked only for API paths and for SPA deep
+# links; "/" and "/index.html" are served directly from the asset layer, which
+# never runs the Worker. The shell therefore needs its hardening headers here
+# as well, otherwise the front page would lose the CSP/HSTS/nosniff protection
+# the Express deployment previously set on every response
+# (server/common/security.ts).
+#
+# IMPORTANT: the Content-Security-Policy below must stay identical to
+# CONTENT_SECURITY_POLICY in worker/index.js (which hardens the Worker-generated
+# deep-link response). worker/index.test.ts fails if the two drift apart.
+#
+# `_headers` rules apply to static asset responses only — headers for responses
+# the Worker builds itself are set in code.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+
+# Vite emits content-hashed filenames, so these can be cached forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

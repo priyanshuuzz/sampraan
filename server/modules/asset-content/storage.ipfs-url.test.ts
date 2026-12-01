@@ -33,7 +33,11 @@ describe("normalizeIpfsApiBase (Kubo RPC base)", () => {
     }) as unknown as typeof fetch;
     const provider = new IpfsStorageProvider("http://127.0.0.1:5001/api/v0", fakeFetch);
     await provider.put("ref", Buffer.from("x"), { contentHash: "x" });
-    expect(seen[0]).toBe("http://127.0.0.1:5001/api/v0/add?pin=true&cid-version=1");
+    // The normalized base appears EXACTLY once; the request also carries a
+    // bounded Kubo timeout so a missing object cannot hang the call.
+    expect(seen[0].startsWith("http://127.0.0.1:5001/api/v0/add?pin=true&cid-version=1")).toBe(true);
+    expect(seen[0]).not.toMatch(/api\/v0\/api\/v0/);
+    expect(seen[0]).toMatch(/[?&]timeout=\d+s/);
   });
 });
 

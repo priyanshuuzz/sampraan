@@ -6,6 +6,12 @@ import { sdk } from "./_core/sdk";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { authorizationService } from "./modules/authorization/authorization.service";
+import {
+  alertVisibleToScope,
+  requireAssetVisible,
+  requireIdentityVisible,
+  resolveTenantScope,
+} from "./modules/authorization/tenant-scope";
 import { blockchainService, besuBlockchainService } from "./modules/blockchain/blockchain.service";
 import type { BesuBlockchainService as BesuService } from "./modules/blockchain/besu-blockchain.service";
 import {
@@ -24,6 +30,7 @@ import {
   createAuthorizationDecision,
   createDidRecord,
   createIdentity,
+  getAssetByAssetId,
   getAssetById,
   getIdentityById,
   getIdentityByLinkedUserId,
@@ -33,7 +40,11 @@ import {
   listAssetAuditEvents,
   listAssetCustody,
   listAssets,
+  listAssetsForOrganization,
   listAuditEvents,
+  listAuditEventsForOrganization,
+  listSecurityAlertsForOrganization,
+  getSecurityAlertById,
   listIdentityAuditEvents,
   listIdentities,
   listPermissions,
@@ -58,6 +69,7 @@ import {
 } from "./modules/did/did-auth.service";
 import { buildAssetProvenance } from "./modules/provenance/provenance.service";
 import { aiRouter } from "./modules/ai/ai.router";
+import { complianceRouter } from "./modules/compliance/compliance.router";
 import { graphQueryService } from "./modules/graph/graph.service";
 import { isDuplicateEntryError } from "./modules/db/db-errors";
 import { describeError } from "./common/error-handler";
@@ -104,6 +116,12 @@ export const appRouter = router({
    * evidence-grounded; no procedure here mutates governed state.
    */
   ai: aiRouter,
+  /**
+   * Compliance evidence packs (M1). Read-only aggregation over existing audit,
+   * provenance, custody, approval and integrity records; every procedure is
+   * organization-scoped from the actor's own identity and audited on write.
+   */
+  compliance: complianceRouter,
   /**
    * Controlled asset CONTENT (versions, encrypted storage, integrity) —
    * every procedure authorizes server-side through evaluateContentAccess.
@@ -245,6 +263,12 @@ export const appRouter = router({
         if (!actorIdentity) throw new TRPCError({ code: "FORBIDDEN", message: "No SAMPRAAN identity is linked to this session" });
         const asset = await getAssetById(input.assetId);
         if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+        // TENANT SCOPE (SEC-06): a step-up challenge is bound to ONE asset row
+        // id, and issuing one for a foreign asset disclosed that the row
+        // exists (201 vs 404) and handed the caller a signed challenge bound
+        // to a purpose token naming that asset. Scope it like every other
+        // record-level read: the organization comes from the session.
+        await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
         // Purpose is SERVER-COMPOSED from the validated operation enum plus
         // the asset's ROW id — exactly the token the asset-content gate
         // probes with (hasValidStepUp). It was previously the business asset
@@ -262,12 +286,17 @@ export const appRouter = router({
     verify: protectedProcedure
       .input(z.object({ assetId: z.string().uuid(), nonce: z.string().min(16).max(128), signature: z.string().min(32).max(255), operation: z.enum(["transfer", "content-view", "content-edit"]).default("transfer") }))
       .mutation(async ({ ctx, input }) => {
-        const operatorKey = besuBlockchainService?.config.privateKey ?? null;
-        if (!operatorKey) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Blockchain operator key is not configured" });
         const actorIdentity = await getIdentityByLinkedUserId(ctx.user.id);
         if (!actorIdentity) throw new TRPCError({ code: "FORBIDDEN", message: "No SAMPRAAN identity is linked to this session" });
         const asset = await getAssetById(input.assetId);
         if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+        // Same tenant guard as requestChallenge (SEC-06): verification must not
+        // be reachable for a foreign asset either. Checked BEFORE the operator
+        // key precondition so a foreign tenant cannot probe chain configuration
+        // by comparing error codes.
+        await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
+        const operatorKey = besuBlockchainService?.config.privateKey ?? null;
+        if (!operatorKey) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Blockchain operator key is not configured" });
         // Same composition as requestChallenge (row id, not business key) so
         // the consumed row matches the gate's future probe token-for-token.
         const purpose = stepUpPurposeFor(
@@ -285,7 +314,7 @@ export const appRouter = router({
       }),
   }),
   health: publicProcedure.query(async () => ({ api: "OK" as const, database: process.env.DATABASE_URL ? "CONFIGURED" as const : "NOT_CONFIGURED" as const, blockchain: await blockchainService.getNetworkStatus() })),
-  observatory: publicProcedure.query(async () => { const [identities, assets, audit, alerts, blockchain] = await Promise.all([listIdentities(), listAssets(), listAuditEvents(200), listSecurityAlerts(), blockchainService.getNetworkStatus()]); return { identityCount: identities.length, assetCount: assets.length, auditEventCount: audit.length, openAlertCount: alerts.filter(alert => alert.status === "OPEN").length, blockchain }; }),
+  observatory: protectedProcedure.query(async ({ ctx }) => { const scope = await resolveTenantScope(ctx.user); const [identities, assets, audit, alerts, blockchain] = await Promise.all([scope.platformAdmin ? listIdentities() : scope.organization ? getIdentitiesWithRoles(scope.organization) : Promise.resolve([]), scope.platformAdmin ? listAssets() : scope.organization ? listAssetsForOrganization(scope.organization) : Promise.resolve([]), scope.platformAdmin ? listAuditEvents(200) : scope.organization ? listAuditEventsForOrganization(scope.organization, (await listAssetsForOrganization(scope.organization)).map(asset => asset.assetId), 200) : Promise.resolve([]), scope.platformAdmin ? listSecurityAlerts() : scope.organization ? listSecurityAlertsForOrganization(scope.organization) : Promise.resolve([]), blockchainService.getNetworkStatus()]); return { identityCount: identities.length, assetCount: assets.length, auditEventCount: audit.length, openAlertCount: alerts.filter(alert => alert.status === "OPEN").length, blockchain }; }),
   demo: router({
     identities: publicProcedure.query(async () => { if (process.env.NODE_ENV !== "development") throw new TRPCError({ code: "FORBIDDEN", message: "Demo data is available only in development" }); return listIdentities(); }),
     assets: publicProcedure.query(async () => { if (process.env.NODE_ENV !== "development") throw new TRPCError({ code: "FORBIDDEN", message: "Demo data is available only in development" }); return listAssets(); }),
@@ -427,11 +456,17 @@ export const appRouter = router({
      * can show roles and permissions without a second round trip. The roles
      * come from the database (identity_roles), never from the client.
      */
-    list: protectedProcedure.query(() => getIdentitiesWithRoles()),
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const scope = await resolveTenantScope(ctx.user);
+      if (scope.platformAdmin) return getIdentitiesWithRoles();
+      if (!scope.organization) return [];
+      return getIdentitiesWithRoles(scope.organization);
+    }),
     /** Single identity with roles, permissions, and its DID record. */
-    detail: protectedProcedure.input(z.object({ identityId: z.string().uuid() })).query(async ({ input }) => {
+    detail: protectedProcedure.input(z.object({ identityId: z.string().uuid() })).query(async ({ input, ctx }) => {
       const identity = await getIdentityById(input.identityId);
       if (!identity) throw new TRPCError({ code: "NOT_FOUND", message: "Identity not found" });
+      requireIdentityVisible(await resolveTenantScope(ctx.user), identity);
       const { roles: roleNames, permissions } = await getIdentityRolesAndPermissions(identity.id);
       // Resolve the on-chain identity reference when a real chain is bound.
       let onChain: Awaited<ReturnType<BesuService["getIdentity"]>> | null = null;
@@ -451,7 +486,14 @@ export const appRouter = router({
       return { identity, roles: roleNames, permissions, onChain };
     }),
     /** Audit history for one identity (actor or target). */
-    history: protectedProcedure.input(z.object({ identityId: z.string().uuid(), limit: z.number().int().min(1).max(200).default(50) }).optional()).query(({ input }) => listIdentityAuditEvents(input?.identityId ?? "", input?.limit ?? 50)),
+    history: protectedProcedure.input(z.object({ identityId: z.string().uuid(), limit: z.number().int().min(1).max(200).default(50) }).optional()).query(async ({ input, ctx }) => {
+      const identityId = input?.identityId ?? "";
+      if (!identityId) return [];
+      const identity = await getIdentityById(identityId);
+      if (!identity) throw new TRPCError({ code: "NOT_FOUND", message: "Identity not found" });
+      requireIdentityVisible(await resolveTenantScope(ctx.user), identity);
+      return listIdentityAuditEvents(identityId, input?.limit ?? 50);
+    }),
     /** RBAC catalog: roles with their permission keys (read-only). */
     roles: protectedProcedure.query(() => listRolesWithPermissions()),
     permissions: protectedProcedure.query(() => listPermissions()),
@@ -670,7 +712,13 @@ export const appRouter = router({
     }),
   }),
   assets: router({
-    list: protectedProcedure.query(() => listAssets()),
+    /** TENANT-SCOPED: an organization only lists assets it owns or custodies. */
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const scope = await resolveTenantScope(ctx.user);
+      if (scope.platformAdmin) return listAssets();
+      if (!scope.organization) return [];
+      return listAssetsForOrganization(scope.organization);
+    }),
     // SECURITY: same reasoning — registering assets (and especially their
     // classification, which drives POLICY-HIGH-SENS-TRANSFER) is
     // administrative. Users must not mint low-classification records to
@@ -765,9 +813,12 @@ export const appRouter = router({
       return { ...asset, anchor, activation };
     }),
     /** Asset detail with custody history, audit provenance, and on-chain state. */
-    detail: protectedProcedure.input(z.object({ assetId: z.string().uuid() })).query(async ({ input }) => {
+    detail: protectedProcedure.input(z.object({ assetId: z.string().uuid() })).query(async ({ input, ctx }) => {
       const asset = await getAssetById(input.assetId);
       if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+      // Cross-organization IDOR guard: foreign assets are indistinguishable
+      // from missing ones (NOT_FOUND, never FORBIDDEN).
+      await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
       const [custody, auditEvents] = await Promise.all([
         listAssetCustody(asset.id),
         listAssetAuditEvents(asset.assetId, 100),
@@ -907,6 +958,9 @@ export const appRouter = router({
     authorizeTransfer: protectedProcedure.input(z.object({ assetId: z.string().uuid(), recipientIdentityId: z.string().uuid().optional() })).mutation(async ({ ctx, input }) => {
       const asset = await getAssetById(input.assetId);
       if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+      // TENANT BOUNDARY: an actor may never drive a transfer of another
+      // organization's asset, regardless of role or policy outcome.
+      await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
 
       // SECURITY: the asset must be ACTIVE before any policy evaluation; a
       // revoked or suspended asset can never be transferred.
@@ -1277,16 +1331,40 @@ export const appRouter = router({
     }),
   }),
   audit: router({
-    list: protectedProcedure.input(z.object({ limit: z.number().int().min(1).max(200).default(50) }).optional()).query(({ input }) => listAuditEvents(input?.limit ?? 50)),
+    list: protectedProcedure.input(z.object({ limit: z.number().int().min(1).max(200).default(50) }).optional()).query(async ({ input, ctx }) => {
+      const limit = input?.limit ?? 50;
+      const scope = await resolveTenantScope(ctx.user);
+      if (scope.platformAdmin) return listAuditEvents(limit);
+      if (!scope.organization) return [];
+      const tenantAssets = await listAssetsForOrganization(scope.organization);
+      return listAuditEventsForOrganization(scope.organization, tenantAssets.map(asset => asset.assetId), limit);
+    }),
     /** Audit events for one asset's provenance view. */
-    forAsset: protectedProcedure.input(z.object({ assetId: z.string().min(2).max(160) })).query(({ input }) => listAssetAuditEvents(input.assetId)),
+    forAsset: protectedProcedure.input(z.object({ assetId: z.string().min(2).max(160) })).query(async ({ input, ctx }) => {
+      const asset = await getAssetByAssetId(input.assetId);
+      if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+      await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
+      return listAssetAuditEvents(input.assetId);
+    }),
   }),
   alerts: router({
-    list: protectedProcedure.query(() => listSecurityAlerts()),
+    /** TENANT-SCOPED: alerts about the caller's identities or visible assets. */
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const scope = await resolveTenantScope(ctx.user);
+      if (scope.platformAdmin) return listSecurityAlerts();
+      if (!scope.organization) return [];
+      return listSecurityAlertsForOrganization(scope.organization);
+    }),
     /** Investigator workflow: advance an advisory alert's status. */
     setStatus: protectedProcedure
       .input(z.object({ alertId: z.string().uuid(), status: z.enum(["OPEN", "INVESTIGATING", "RESOLVED"]) }))
       .mutation(async ({ input, ctx }) => {
+        // TENANT BOUNDARY: a caller may only advance an alert it can see.
+        const existing = await getSecurityAlertById(input.alertId);
+        if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Alert not found" });
+        if (!(await alertVisibleToScope(await resolveTenantScope(ctx.user), existing))) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Alert not found" });
+        }
         const alert = await updateAlertStatus(input);
         if (!alert) throw new TRPCError({ code: "NOT_FOUND", message: "Alert not found" });
         const actingIdentity = ctx.user ? await getIdentityByLinkedUserId(ctx.user.id) : undefined;
@@ -1347,6 +1425,7 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const asset = await getAssetById(input.assetId);
         if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+        await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
         const actorIdentity = await getIdentityByLinkedUserId(ctx.user.id);
         const { roles, permissions } = actorIdentity
           ? await getIdentityRolesAndPermissions(actorIdentity.id)
@@ -1422,7 +1501,12 @@ export const appRouter = router({
    * independently re-verifies every state transition.
    */
   approvals: router({
-    list: protectedProcedure.input(z.object({ assetId: z.string().uuid() })).query(({ input }) => listAssetApprovals(input.assetId)),
+    list: protectedProcedure.input(z.object({ assetId: z.string().uuid() })).query(async ({ input, ctx }) => {
+      const asset = await getAssetById(input.assetId);
+      if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+      await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
+      return listAssetApprovals(input.assetId);
+    }),
     /** Request approval for a sensitive transfer (requester = current session identity). */
     request: protectedProcedure
       .input(z.object({ assetId: z.string().uuid(), action: z.literal("TRANSFER").default("TRANSFER"), targetIdentityId: z.string().uuid().optional(), reason: z.string().max(300).optional() }))
@@ -1431,6 +1515,7 @@ export const appRouter = router({
         if (!actorIdentity) throw new TRPCError({ code: "FORBIDDEN", message: "No SAMPRAAN identity is linked to this session" });
         const asset = await getAssetById(input.assetId);
         if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+        await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
         const existing = await getActiveAssetApproval({ assetId: asset.id, requesterIdentityId: actorIdentity.id, action: input.action });
         if (existing) return existing;
         const approval = await createAssetApproval({
@@ -1452,6 +1537,9 @@ export const appRouter = router({
         if (!actorIdentity) throw new TRPCError({ code: "FORBIDDEN", message: "No SAMPRAAN identity is linked to this session" });
         const approval = await getAssetApproval(input.approvalId);
         if (!approval) throw new TRPCError({ code: "NOT_FOUND", message: "Approval not found" });
+        const approvalAsset = await getAssetById(approval.assetId);
+        if (!approvalAsset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+        await requireAssetVisible(await resolveTenantScope(ctx.user), approvalAsset);
         const { roles } = await getIdentityRolesAndPermissions(actorIdentity.id);
         const role = ctx.user.role === "admin" ? "ADMIN" : roles[0] ?? "USER";
         // Only ADMIN (or an identity holding administration:manage) may approve.
@@ -1471,9 +1559,10 @@ export const appRouter = router({
       }),
   }),
   /** Complete asset provenance (LOOP 9): real chain evidence + custody read model. */
-  provenance: protectedProcedure.input(z.object({ assetId: z.string().uuid() })).query(async ({ input }) => {
+  provenance: protectedProcedure.input(z.object({ assetId: z.string().uuid() })).query(async ({ input, ctx }) => {
     const asset = await getAssetById(input.assetId);
     if (!asset) throw new TRPCError({ code: "NOT_FOUND", message: "Asset not found" });
+    await requireAssetVisible(await resolveTenantScope(ctx.user), asset);
     const operatorKey = besuBlockchainService?.config.privateKey ?? null;
     let onChain: { custodian: string | null; status: string | null } | null = null;
     if (besuBlockchainService) {

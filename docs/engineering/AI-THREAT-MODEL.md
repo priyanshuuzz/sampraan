@@ -31,10 +31,11 @@ Trust boundaries: browser → tRPC → services → MySQL / Kubo / Besu; backend
 4. Every AI call and tool invocation writes an audit row without content.
 5. A capability that requires governance (approve, sign, execute) is unreachable from the AI layer.
 6. Anything presented as chain evidence must come from indexed chain data with a real tx hash; otherwise it is labelled application-only.
+7. AI text inside a compliance evidence pack is stored in `advisory`, never in `evidence`; it is excluded from counts and the pack integrity hash, and may not assert compliance.
 
 ## 3. Open risks
 
 - No per-actor or per-organization AI budget; a compromised account can spend model capacity (A9).
 - No live-provider hardening test (TLS, proxy, provider outage under load) — adapters tested with mocked HTTP only.
 - Embedding/ingestion pipeline is unbuilt, so A10 controls are design constraints rather than verified behaviour.
-- Auditor scope relies on role semantics; a two-tenant fixture is still needed to prove organization isolation end to end.
+- Auditor scope relies on role semantics. M1 evidence packs now have an adversarial two-tenant suite; other auditor read surfaces remain unproven end to end (T-11).

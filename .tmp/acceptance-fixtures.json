@@ -1,0 +1,37 @@
+{
+  "base": "http://127.0.0.1:3210",
+  "password": "SampraanAcceptance#2026",
+  "orgA": "ORG ALPHA ACCEPTANCE",
+  "orgB": "ORG BETA ACCEPTANCE",
+  "users": {
+    "provisioner": "acceptance-20261130015510-provisioner@sampraan.test",
+    "aAdmin": "acceptance-20261130015510-aadmin@sampraan.test",
+    "aOwner": "acceptance-20261130015510-aowner@sampraan.test",
+    "aContributor": "acceptance-20261130015510-acontributor@sampraan.test",
+    "aApprover": "acceptance-20261130015510-aapprover@sampraan.test",
+    "aAuditor": "acceptance-20261130015510-aauditor@sampraan.test",
+    "bAdmin": "acceptance-20261130015510-badmin@sampraan.test",
+    "bOwner": "acceptance-20261130015510-bowner@sampraan.test",
+    "bAuditor": "acceptance-20261130015510-bauditor@sampraan.test"
+  },
+  "assets": {
+    "aControlled": {
+      "assetId": "ACC-A-CTRL-20261130015510",
+      "rowId": "a8857085-efd5-428a-89d9-305c49cc342a",
+      "tokenId": "191"
+    },
+    "aSensitive": {
+      "assetId": "ACC-A-HIGH-20261130015510",
+      "rowId": "29cdb4b4-9ad2-43de-b369-a6cb731fe225",
+      "tokenId": "192"
+    },
+    "bControlled": {
+      "assetId": "ACC-B-CTRL-20261130015510",
+      "rowId": "76316780-c6c2-4043-a518-48602ffa299f",
+      "tokenId": "193"
+    }
+  },
+  "versionId": "07738ef8-e835-4592-a917-32d12d1c4e73",
+  "packId": "EVP-BD0CE00BB678-BAED",
+  "stamp": "20261130015510"
+}

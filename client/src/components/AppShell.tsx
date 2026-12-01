@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Bell, Boxes, ChevronsLeft, ChevronsRight, Copy, FileCheck2, Fingerprint, Gauge, Landmark,
-  LockKeyhole, LogOut, Menu, ScrollText, Settings2, ShieldAlert, ShieldCheck, Sparkles, UserCog, X,
+  LockKeyhole, LogOut, Menu, PackageCheck, ScrollText, Settings2, ShieldAlert, ShieldCheck, Sparkles, UserCog, X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -37,6 +37,7 @@ const NAV: NavGroup[] = [
     label: "Governance",
     items: [
       { label: "Approvals", icon: ShieldCheck, key: "Governance", hint: "Maker–checker queues" },
+      { label: "Evidence Packs", icon: PackageCheck, key: "Compliance", hint: "Sealed compliance evidence" },
       { label: "Audit History", icon: FileCheck2, key: "Audit Evidence", hint: "Evidence stream" },
     ],
   },
@@ -68,6 +69,7 @@ const PAGE_TITLES: Record<string, { title: string; crumb: string }> = {
   Assets: { title: "Assets", crumb: "Workspace" },
   "Access Control": { title: "Access policies", crumb: "Security" },
   Governance: { title: "Approvals", crumb: "Governance" },
+  Compliance: { title: "Evidence packs", crumb: "Governance" },
   "Audit Evidence": { title: "Audit history", crumb: "Governance" },
   Administration: { title: "Administration", crumb: "Security" },
   Identity: { title: "Identity management", crumb: "Security" },

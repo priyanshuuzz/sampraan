@@ -2,7 +2,7 @@
 
 Living document. Counts in `generated-inventory.md` are produced by `pnpm run harness:inventory`; this file explains the boundaries those counts sit inside.
 
-_Last traced: 28 November 2026 — 26 routers, 126 procedures, 36 tables, 10 migrations._
+_Last traced: 28 November 2026 — 27 routers, 133 procedures, 37 tables, 11 migrations._
 
 ---
 
@@ -14,12 +14,13 @@ browser (React SPA, cookie session)
    ▼
 Express  ── security middleware: CSP, nosniff, frame-deny, rate limit, CORS (fail-closed), request log
    │
-   ├── routers.ts  → 25 mounted routers
+   ├── routers.ts  → 27 mounted routers
    │        │
    │        ├── authorization.service   (RBAC + ABAC decision, actor resolved server-side)
    │        ├── audit / provenance      (read model: audit_events, chain events)
    │        ├── asset-content           (AES-256-GCM envelope, version gate)
    │        ├── governance              (multisig, lifecycle, transfer/dispute)
+   │        ├── compliance              (organization-scoped, hashed evidence packs — read-only)
    │        ├── ai                      (provider gateway · tool allowlist · evidence-grounded provenance)
    │        └── tinyfish research       (sanitize → URL guard → search → fetch → brief → human review)
    │
@@ -41,7 +42,7 @@ The chain is an **evidence layer**, not a database: `anchoring.service.ts` recor
 | Access governance | `access_policies` (+ policy catalogue), `role_permissions` | `policies`, `algorithm`, `simulator` | authorization service |
 | Approvals | `mint_requests`, `asset_transfer_requests`, `governance_proposals` (chain-backed) | `approvals`, `governance` | chain service, maker-checker rules |
 | Blockchain provenance | `blockchain_anchors`, `chain_events` (indexed) | `blockchain`, `provenance`, `governance` | Besu RPC, operator key |
-| Audit & compliance | `audit_events`, `security_alerts` | `audit`, `alerts`, `observatory` | every module writes here |
+| Audit & compliance | `audit_events`, `security_alerts`, `evidence_packs` | `audit`, `alerts`, `observatory`, `compliance` | every module writes here; compliance only reads |
 | Intelligence | `research_requests`, `research_sources`, `research_briefs` | `research`, `intelligence` | TinyFish, throttling, human review |
 | AI intelligence | no tables (reads audit/provenance) | `ai` (`status`, `provenanceExplain`) | provider adapters, tool gateway, audit |
 | Platform | `system`, `health`, settings | `system`, `health` | DB, Kubo probe, chain probe |
@@ -69,6 +70,8 @@ Rule: a module reads only its own tables plus published read-model views. Cross-
 
 **Research:** request → sanitize/size/classification gate → TinyFish search + fetch (URL guard) → brief with source links → human review → approved artifact. No governance side effects are reachable from this module.
 
+**Evidence pack (M1):** `compliance.create` → shared actor gate → ADMIN/AUDITOR + actor organization → scoped collection over assets/audit/custody/versions/approvals/decisions → normalization + deterministic sha256 → `evidence_packs` row + `EVIDENCE_PACK_CREATED` audit → `compliance.export` re-authorizes, renders JSON/Markdown and audits `EVIDENCE_PACK_EXPORTED`. No chain write, no content, no model inside the evidence set.
+
 ## 5. Extension points (reuse before adding)
 
 - `KeyProvider` interface (`asset-content/storage.ts`) — swap env master key for KMS/HSM without touching call sites.
@@ -90,6 +93,7 @@ Rule: a module reads only its own tables plus published read-model views. Cross-
 | Frontend concentrated in `pages/Home.tsx` (~300 dense lines) | Medium | Extract per-page modules when touched; do not rewrite wholesale |
 | No browser E2E suite | Medium | Manual verification only (T-4) |
 | Cross-org collaboration is data-model-only | Medium | Requires explicit design before implementation |
+| Evidence pack tenancy follows asset ownership; packs are not WORM or chain-anchored | Medium | Documented limits in every pack (T-23, T-24) |
 
 ## 7. Where to look first
 

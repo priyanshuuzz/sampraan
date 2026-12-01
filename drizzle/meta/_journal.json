@@ -71,6 +71,13 @@
       "when": 1795609090056,
       "tag": "0009_tinyfish_asset_intelligence",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1796012400000,
+      "tag": "0010_compliance_evidence_packs",
+      "breakpoints": true
     }
   ]
 }

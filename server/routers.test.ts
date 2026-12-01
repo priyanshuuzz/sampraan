@@ -10,6 +10,11 @@ const dbMocks = vi.hoisted(() => ({
   getIdentitiesWithRoles: vi.fn(),
   createIdentity: vi.fn(),
   listAssets: vi.fn(),
+  listAssetsForOrganization: vi.fn(),
+  listAuditEventsForOrganization: vi.fn(),
+  listSecurityAlertsForOrganization: vi.fn(),
+  getSecurityAlertById: vi.fn(),
+  getAssetByAssetId: vi.fn(),
   createAsset: vi.fn(),
   getAssetById: vi.fn(),
   getIdentityById: vi.fn(),
@@ -107,7 +112,13 @@ beforeEach(() => {
   dbMocks.getIdentityById.mockResolvedValue({
     id: "owner-identity",
     status: "ACTIVE",
+    organization: "SAMPRAAN Demo Org",
   });
+  dbMocks.listAssetsForOrganization.mockResolvedValue([]);
+  dbMocks.listAuditEventsForOrganization.mockResolvedValue([]);
+  dbMocks.listSecurityAlertsForOrganization.mockResolvedValue([]);
+  dbMocks.getSecurityAlertById.mockResolvedValue(undefined);
+  dbMocks.getAssetByAssetId.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -190,42 +201,50 @@ describe("protected procedures require authentication", () => {
     expect(name).toBeTruthy();
   });
 
-  it("allows authenticated users to list identities", async () => {
-    // identities.list serves the enriched registry (identity + role names).
+  it("allows authenticated users to list identities within their organization", async () => {
+    // identities.list serves the enriched registry (identity + role names),
+    // scoped to the actor's own organization.
     const identities = [{ id: "identity-1", displayName: "Aarav Mehta", roles: ["USER"] }];
     dbMocks.getIdentitiesWithRoles.mockResolvedValue(identities);
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue({ id: "actor-identity", status: "ACTIVE", organization: "SAMPRAAN Demo Org" });
     const caller = await callerFor(context(userFixture()));
     await expect(caller.identities.list()).resolves.toEqual(identities);
-    expect(dbMocks.getIdentitiesWithRoles).toHaveBeenCalledTimes(1);
+    expect(dbMocks.getIdentitiesWithRoles).toHaveBeenCalledWith("SAMPRAAN Demo Org");
   });
 
-  it("allows authenticated users to list assets", async () => {
+  it("allows authenticated users to list their organization's assets", async () => {
     const assets = [{ id: "asset-1", assetId: "ASSET-001" }];
-    dbMocks.listAssets.mockResolvedValue(assets);
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue({ id: "actor-identity", status: "ACTIVE", organization: "SAMPRAAN Demo Org" });
+    dbMocks.listAssetsForOrganization.mockResolvedValue(assets);
     const caller = await callerFor(context(userFixture()));
     await expect(caller.assets.list()).resolves.toEqual(assets);
+    expect(dbMocks.listAssetsForOrganization).toHaveBeenCalledWith("SAMPRAAN Demo Org");
   });
 
-  it("allows authenticated users to list audit events with the default limit", async () => {
+  it("allows authenticated users to list their organization's audit events", async () => {
     const events = [{ id: "event-1", action: "IDENTITY_CREATED" }];
-    dbMocks.listAuditEvents.mockResolvedValue(events);
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue({ id: "actor-identity", status: "ACTIVE", organization: "SAMPRAAN Demo Org" });
+    dbMocks.listAuditEventsForOrganization.mockResolvedValue(events);
     const caller = await callerFor(context(userFixture()));
     await expect(caller.audit.list()).resolves.toEqual(events);
-    expect(dbMocks.listAuditEvents).toHaveBeenCalledWith(50);
+    expect(dbMocks.listAuditEventsForOrganization).toHaveBeenCalledWith("SAMPRAAN Demo Org", [], 50);
   });
 
-  it("forwards an explicit audit limit to listAuditEvents", async () => {
-    dbMocks.listAuditEvents.mockResolvedValue([]);
+  it("forwards an explicit audit limit to the organization-scoped query", async () => {
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue({ id: "actor-identity", status: "ACTIVE", organization: "SAMPRAAN Demo Org" });
+    dbMocks.listAuditEventsForOrganization.mockResolvedValue([]);
     const caller = await callerFor(context(userFixture()));
     await caller.audit.list({ limit: 10 });
-    expect(dbMocks.listAuditEvents).toHaveBeenCalledWith(10);
+    expect(dbMocks.listAuditEventsForOrganization).toHaveBeenCalledWith("SAMPRAAN Demo Org", [], 10);
   });
 
-  it("allows authenticated users to list security alerts", async () => {
+  it("allows authenticated users to list their organization's security alerts", async () => {
     const alerts = [{ id: "alert-1", status: "OPEN" }];
-    dbMocks.listSecurityAlerts.mockResolvedValue(alerts);
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue({ id: "actor-identity", status: "ACTIVE", organization: "SAMPRAAN Demo Org" });
+    dbMocks.listSecurityAlertsForOrganization.mockResolvedValue(alerts);
     const caller = await callerFor(context(userFixture()));
     await expect(caller.alerts.list()).resolves.toEqual(alerts);
+    expect(dbMocks.listSecurityAlertsForOrganization).toHaveBeenCalledWith("SAMPRAAN Demo Org");
   });
 });
 
@@ -369,7 +388,9 @@ describe("assets.authorizeTransfer", () => {
 
   it("denies a regular user without a linked SAMPRAAN identity (identity gate)", async () => {
     dbMocks.getAssetById.mockResolvedValue(assetFixture);
-    const caller = await callerFor(context(userFixture()));
+    // Platform-admin session so the TENANT gate does not mask the identity
+    // gate under test: the policy engine still sees no linked identity.
+    const caller = await callerFor(context(userFixture({ role: "admin", openId: "admin-user" })));
 
     const result = await caller.assets.authorizeTransfer({
       assetId: assetFixture.id,
@@ -390,6 +411,7 @@ describe("assets.authorizeTransfer", () => {
       id: "actor-identity",
       linkedUserId: 1,
       status: "ACTIVE",
+      organization: "SAMPRAAN Demo Org",
     });
     dbMocks.getIdentityRolesAndPermissions.mockResolvedValue({
       roles: ["USER"],
@@ -581,7 +603,9 @@ describe("assets.authorizeTransfer", () => {
       ...assetFixture,
       classification: "CONTROLLED",
     });
-    const caller = await callerFor(context(userFixture()));
+    // Platform-admin session bypasses the tenant gate so the unregistered-actor
+    // policy path under test is exercised.
+    const caller = await callerFor(context(userFixture({ role: "admin", openId: "admin-user" })));
 
     const result = await caller.assets.authorizeTransfer({
       assetId: assetFixture.id,
@@ -669,16 +693,26 @@ describe("public procedures", () => {
     expect(result.blockchain).toMatchObject({ mode: "MOCK" });
   });
 
-  it("observatory aggregates counts without authentication", async () => {
-    dbMocks.listIdentities.mockResolvedValue([{}, {}]);
-    dbMocks.listAssets.mockResolvedValue([{}]);
-    dbMocks.listAuditEvents.mockResolvedValue([{}]);
-    dbMocks.listSecurityAlerts.mockResolvedValue([
+  it("observatory rejects anonymous callers (no cross-tenant aggregate disclosure)", async () => {
+    const caller = await callerFor(anonContext());
+    await expect(caller.observatory()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("observatory aggregates counts for the actor's organization", async () => {
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue({
+      id: "actor-identity",
+      status: "ACTIVE",
+      organization: "SAMPRAAN Demo Org",
+    });
+    dbMocks.getIdentitiesWithRoles.mockResolvedValue([{}, {}]);
+    dbMocks.listAssetsForOrganization.mockResolvedValue([{}]);
+    dbMocks.listAuditEventsForOrganization.mockResolvedValue([{}]);
+    dbMocks.listSecurityAlertsForOrganization.mockResolvedValue([
       { status: "OPEN" },
       { status: "RESOLVED" },
       { status: "OPEN" },
     ]);
-    const caller = await callerFor(anonContext());
+    const caller = await callerFor(context(userFixture()));
     const result = await caller.observatory();
     expect(result).toEqual({
       identityCount: 2,

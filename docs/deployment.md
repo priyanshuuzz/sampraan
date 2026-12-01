@@ -1,7 +1,8 @@
-# SAMPRAAN — Deployment (Railway / Render)
+# SAMPRAAN — Deployment (Railway / Render / Cloudflare)
 
 This document describes how to run SAMPRAAN as a **production-style service** on
-Railway or Render, what must be provisioned **outside** the application, and how
+Railway or Render, how to serve the browser UI from Cloudflare (§4), what must be
+provisioned **outside** the application, and how
 to verify a deployment instead of assuming it worked.
 
 > Honest scope note: SAMPRAAN's blockchain layer is a **Hyperledger Besu QBFT
@@ -17,6 +18,7 @@ to verify a deployment instead of assuming it worked.
 | Component | Runs where | Lifecycle |
 | --- | --- | --- |
 | **Application** (Node 22, Express 5 + tRPC + Vite SPA) | Railway/Render service from `Dockerfile` | immutable image per build; **stateless** |
+| **Frontend edge** (optional) — Worker `sampraan` with static assets | Cloudflare Workers (`wrangler.jsonc`, `worker/index.js`) | immutable per deploy; serves the SPA and proxies `/api/*` to the application |
 | **Database** (MySQL 8.x) | Railway MySQL plugin, or any managed MySQL | durable; backed up independently |
 | **Blockchain** (Besu QBFT, 4 validators) | a VM / long-running host (`blockchain/network/`) | infrastructure; independent of app deploys |
 | **IPFS** (optional content store) | Kubo node, own host/service | durable if used for encrypted content |
@@ -79,7 +81,7 @@ Steps:
    ```
 4. **Deploy.** The pre-deploy command applies migrations; a failed migration
    fails the deploy instead of leaving the app serving against a stale schema.
-5. **Verify** (see §5).
+5. **Verify** (see §6).
 
 Optional extras: `CORS_ORIGIN` (only if a UI is served from another origin),
 `OAUTH_SERVER_URL` + `VITE_OAUTH_PORTAL_URL` (external IdP login).
@@ -102,7 +104,174 @@ deployment failure by design.
 4. Deploy. Migrations run via `preDeployCommand: node dist/migrate.js`; the
    health check is `/ready`.
 
-## 4. Local production dry run (no platform required)
+## 4. Cloudflare (frontend only — Worker with static assets)
+
+The browser UI can be served from Cloudflare while the application keeps running
+on Railway/Render. Cloudflare hosts **only** the Vite build (`dist/public`) plus a
+thin same-origin gateway. MySQL, Besu and Kubo stay exactly where they are — a
+Worker cannot run them, and this repository does not pretend otherwise.
+
+| Item | Value |
+| --- | --- |
+| Target | Worker **`sampraan` with static assets** (not Pages) |
+| Config | `wrangler.jsonc` — assets `./dist/public`, `binding: "ASSETS"`, `not_found_handling: "none"` |
+| Worker script | `worker/index.js` |
+| Build | `pnpm run build` (unchanged: Vite → `dist/public`, esbuild → `dist/index.js`) |
+| Local bundle check | `pnpm run cf:dry-run` (`wrangler deploy --dry-run`, uploads nothing) |
+| Deploy | `pnpm run deploy:cf` (`wrangler deploy`) |
+| Required variable | `SAMPRAAN_API_ORIGIN` (set as a **Secret**) |
+
+`wrangler.jsonc` is not optional. Without a Wrangler config, Wrangler falls back
+to framework auto-detection, mistakes the `graph/` workspace package
+(`sampraan-subgraph`) for a Shopify Hydrogen app and aborts during the
+**Deploying** stage with *“The detected framework (“Hydrogen”) cannot be
+automatically configured.”* — while the Build stage still reports success. That
+mismatch (Build SUCCESS / Deploying FAILED) is the symptom of the missing config.
+
+### 4.1 What the Worker serves
+
+| Request | Handling |
+| --- | --- |
+| `/api/*`, `/health`, `/ready`, `/oauth/*` | proxied to `SAMPRAAN_API_ORIGIN` |
+| `/` (and `/index.html`, normalized to `/` by clean-URL handling) | static assets, hardened by `client/public/_headers` |
+| any other `GET`/`HEAD` | `index.html` (SPA deep links for the client router) |
+| any other method | `405` with `Allow: GET, HEAD` |
+
+The proxy exists because the client calls `/api/trpc` with
+`credentials: "include"`. Keeping the API on the page's own origin keeps the
+session cookie first-party, keeps the API host out of browser code, and keeps
+database/RPC/IPFS credentials server-side. A missing API route always returns the
+backend's response — it never falls back to `index.html`, so a broken API can
+never masquerade as a working page.
+
+### 4.2 `SAMPRAAN_API_ORIGIN` must be a bare HTTPS origin
+
+Set it as a **Secret** (Workers & Pages → `sampraan` → Settings → Variables and
+Secrets) so a later `wrangler deploy` cannot clear it:
+
+```bash
+pnpm exec wrangler secret put SAMPRAAN_API_ORIGIN
+# paste: https://<your-api-service>.up.railway.app
+```
+
+Rules enforced by the Worker (`parseApiOrigin` in `worker/index.js`):
+
+* **`https://` only.** Plain `http://` is accepted **only** for a loopback host
+  (`localhost`, `127.0.0.1`, `[::1]`) so a local `wrangler dev` can reach a local
+  backend; any other host over HTTP is refused rather than sending session
+  cookies and credentials in plaintext.
+* **A bare origin**: no path, query, fragment or embedded credentials. A value
+  like `https://api.example.com/base` is rejected, not silently trimmed.
+* **Operator-supplied only.** The destination is never derived from a request
+  header, query parameter or path segment, so a client cannot redirect the
+  gateway elsewhere.
+
+Misconfiguration fails closed with a JSON `503` instead of serving HTML to the
+tRPC client:
+
+| Code | Meaning |
+| --- | --- |
+| `API_ORIGIN_NOT_CONFIGURED` | variable unset or empty |
+| `API_ORIGIN_INSECURE` | plain `http://` to a non-loopback host |
+| `API_ORIGIN_INVALID` | not a bare HTTPS origin (path/query/fragment/credentials/other scheme) |
+
+The frontend still loads while the variable is unset — every `/api/*` call
+returns that 503 body — so a missing origin shows up in the browser instead of
+silently hiding an outage.
+
+### 4.3 `TRUST_PROXY` and hop count
+
+The gateway sets `X-Forwarded-For` from Cloudflare's `cf-connecting-ip` and
+**deletes** every forwarding header the client sent (`X-Forwarded-For`,
+`Forwarded`, `X-Real-IP`, `X-Forwarded-Host`/`Port`, …). The address the backend
+sees is therefore always a single, unforgeable value.
+
+* **Keep `TRUST_PROXY=1` on the API service.** The Worker is one hop, so
+  `app.set("trust proxy", 1)` resolves `req.ip` to that single value and the
+  120 requests/minute/IP limiter keys on the real client.
+* **`TRUST_PROXY=1` means "exactly one proxy", not "trust `X-Forwarded-For`".**
+  The hop count is hardcoded in `server/_core/index.ts`. If the API host's own
+  ingress appends another `X-Forwarded-For` entry (two proxies in front of the
+  app), Express picks the Worker's egress IP instead: every client then shares
+  one rate-limit bucket. That is coarse but **safe** — it never trusts a
+  client-supplied address. Prefer a setup where the Worker is the only proxy in
+  front of the application; if you cannot, expect the shared-bucket behaviour and
+  plan capacity accordingly.
+* **Never set `TRUST_PROXY=1` on a directly reachable service** (no proxy):
+  clients could then claim any `X-Forwarded-For` identity and evade the limiter.
+* The Worker also sends `x-forwarded-proto: https`, which is what makes the
+  backend mark cookies `Secure` and emit HSTS.
+
+### 4.4 Cookies and the OAuth callback URL
+
+* The session cookie is issued by the API but **stored on the Worker's domain**:
+  it has no `Domain` attribute (host-only), `Path=/`, `HttpOnly`, `SameSite=Lax`
+  and `Secure` whenever the request arrived over HTTPS. The gateway forwards
+  `Set-Cookie` unchanged, so no cookie setting has to change for the new origin.
+* The one-time OAuth state cookie is `__Host-oauth_state`, which browsers only
+  accept over HTTPS with `Path=/` and no `Domain` — satisfied on an HTTPS Worker
+  origin.
+* **The callback URL registered with the OAuth provider must match the Worker's
+  public origin exactly:**
+
+  ```
+  https://<worker-domain>/api/oauth/callback
+  ```
+
+  Registering the Railway/Render host instead does not work: the state cookie is
+  written into the browser that *started* the login, so `start` and `callback`
+  must share one origin. Changing the site's domain (workers.dev ↔ custom
+  domain) therefore requires updating the provider registration too — the browser
+  origin is what the cookie is scoped to.
+
+### 4.5 Verifying the Cloudflare deployment
+
+```bash
+pnpm run build          # Vite -> dist/public
+pnpm run cf:dry-run     # bundles + validates the Worker; uploads nothing
+pnpm exec wrangler whoami   # must show an account before deploying
+pnpm run deploy:cf      # requires `pnpm exec wrangler login` first
+```
+
+Against the deployed URL (`https://<worker-domain>`):
+
+```bash
+curl -sI https://<worker-domain>/ | grep -iE "HTTP/|content-security-policy|x-content-type-options|x-frame-options|cache-control"
+curl -s  https://<worker-domain>/ready
+curl -s  https://<worker-domain>/api/trpc/auth.me   # JSON, never HTML
+```
+
+Expected: the shell is `200 text/html` **with** CSP / `nosniff` / `frame-deny`
+(the policy Express applied before — the static shell receives it from
+`client/public/_headers`, the Worker-generated deep-link response from
+`worker/index.js`, and `worker/index.test.ts` fails if the two drift apart),
+`/ready` mirrors the API service's readiness, and an unauthenticated `/api/trpc`
+call returns a JSON error rather than the SPA.
+
+Limitations of this target, stated plainly: the Worker hosts **no** database,
+chain or IPFS access; it does not support WebSocket upgrades or SSE (SAMPRAAN
+uses neither — the chain is reached over HTTP JSON-RPC); and it adds no
+application-level upstream timeout, so a hung backend is bounded by Cloudflare's
+wall clock and by the backend's own limits (1 MB JSON bodies, ~29 MB uploads).
+
+### 4.6 Workers Builds (Git integration)
+
+When the Cloudflare project builds from the repository:
+
+| Setting | Value |
+| --- | --- |
+| Build command | `pnpm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Root directory | repository root |
+
+`SAMPRAAN_API_ORIGIN` must be added as a Secret in the dashboard: it is not in
+the repository, and `.env` is gitignored so the build never sees it. The dry-run
+prints only the `ASSETS` binding — no application secret is uploaded with the
+Worker.
+
+---
+
+## 5. Local production dry run (no platform required)
 
 Reproduce the platform behaviour locally — production env, external-shaped URLs,
 secure cookies, proxy headers:
@@ -140,7 +309,7 @@ docker run --rm --env-file .env sampraan-app:rc node dist/migrate.js  # migrate
 
 ---
 
-## 5. Verifying a deployment (do this before calling it live)
+## 6. Verifying a deployment (do this before calling it live)
 
 ```bash
 SAMPRAAN_BASE_URL=https://<your-host> node scripts/smoke-health.mjs
@@ -174,7 +343,7 @@ service from the load balancer). Chain status is still reported for diagnostics.
 
 ---
 
-## 6. Migrations
+## 7. Migrations
 
 * Migrations are **append-only** and live in `drizzle/` with `meta/_journal.json`.
 * The production runner is `node dist/migrate.js` (built from `server/migrate.ts`).
@@ -214,7 +383,7 @@ prove idempotency (18 checks).
 
 ---
 
-## 7. Zero-downtime and rollback
+## 8. Zero-downtime and rollback
 
 | Change | Procedure |
 | --- | --- |

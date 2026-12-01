@@ -14,6 +14,7 @@ import {
 import { AssetWorkspace } from "@/components/AssetWorkspace";
 import { AssetIntelligence } from "@/components/AssetIntelligence";
 import { GovernancePage } from "@/pages/GovernancePage";
+import { CompliancePage } from "@/pages/CompliancePage";
 import { LandingPage } from "@/pages/LandingPage";
 import { AppShell } from "@/components/AppShell";
 import { AssetSectionNav } from "@/components/AssetSectionNav";
@@ -252,6 +253,7 @@ function Workspace({ onNeedAuth }: { onNeedAuth?: () => void }) {
     : page === "Access Control" ? <AccessPage />
     : page === "Assets" ? <AssetsPage focus={intent} />
     : page === "Governance" ? <GovernancePage />
+    : page === "Compliance" ? <CompliancePage />
     : page === "Audit Evidence" ? <AuditPage />
     : page === "Intelligence" ? <IntelligencePage />
     : page === "Alerts" ? <AlertPage />

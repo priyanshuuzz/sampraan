@@ -4,11 +4,18 @@ import type { TrpcContext } from "./_core/context";
 
 // --- db + blockchain mocks (must be declared before importing the router) ----
 
+const LEGACY_ORG = "SAMPRAAN DEMO";
+
 const dbMocks = vi.hoisted(() => ({
   listIdentities: vi.fn(),
   getIdentitiesWithRoles: vi.fn(),
   createIdentity: vi.fn(),
   listAssets: vi.fn(),
+  listAssetsForOrganization: vi.fn(),
+  listAuditEventsForOrganization: vi.fn(),
+  listSecurityAlertsForOrganization: vi.fn(),
+  getSecurityAlertById: vi.fn(),
+  getAssetByAssetId: vi.fn(),
   createAsset: vi.fn(),
   setAssetTokenId: vi.fn(),
   getAssetById: vi.fn(),
@@ -126,7 +133,14 @@ beforeEach(() => {
   dbMocks.applyCustodyTransfer.mockResolvedValue({ id: "asset-1", updated: true });
   dbMocks.getIdentityByLinkedUserId.mockResolvedValue(undefined);
   dbMocks.getIdentityRolesAndPermissions.mockResolvedValue({ roles: [], permissions: [] });
-  dbMocks.getIdentityById.mockResolvedValue({ id: "owner-identity", status: "ACTIVE" });
+  dbMocks.getIdentityById.mockResolvedValue({ id: "owner-identity", status: "ACTIVE", organization: LEGACY_ORG });
+  // Tenant-scoped reads (record-level isolation). Defaults stay empty; tests
+  // that exercise a list override them with the actor's organization.
+  dbMocks.listAssetsForOrganization.mockResolvedValue([]);
+  dbMocks.listAuditEventsForOrganization.mockResolvedValue([]);
+  dbMocks.listSecurityAlertsForOrganization.mockResolvedValue([]);
+  dbMocks.getSecurityAlertById.mockResolvedValue(undefined);
+  dbMocks.getAssetByAssetId.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -400,6 +414,7 @@ describe("identities catalog procedures", () => {
   it("identities.list returns the role-enriched registry", async () => {
     const enriched = [{ ...userFixture(), roles: ["MANAGER"] }];
     dbMocks.getIdentitiesWithRoles.mockResolvedValue(enriched);
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue({ id: "actor-identity", status: "ACTIVE", organization: "SAMPRAAN DEMO" });
     const caller = await callerFor(context(userFixture()));
     await expect(caller.identities.list()).resolves.toEqual(enriched);
   });
@@ -413,6 +428,8 @@ describe("identities catalog procedures", () => {
 
   it("identities.history forwards the identity id", async () => {
     dbMocks.listIdentityAuditEvents.mockResolvedValue([]);
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue({ id: "actor-identity", status: "ACTIVE", organization: "SAMPRAAN DEMO" });
+    dbMocks.getIdentityById.mockResolvedValue({ id: "11111111-1111-4111-8111-111111111111", status: "ACTIVE", organization: "SAMPRAAN DEMO" });
     const caller = await callerFor(context(userFixture()));
     await caller.identities.history({
       identityId: "11111111-1111-4111-8111-111111111111",
@@ -574,12 +591,14 @@ describe("assets.authorizeTransfer with recipient selection", () => {
     id: "12345678-1234-4123-8123-123456789abc",
     linkedUserId: 1,
     status: "ACTIVE",
+    organization: "SAMPRAAN DEMO",
     displayName: "Dev Manager (Ananya Rao)",
     did: "did:sampraan:dev-manager-ananya",
   };
   const recipientIdentity = {
     id: "abcdefab-abcd-4abc-8abc-abcdefabcdef",
     status: "ACTIVE",
+    organization: "SAMPRAAN DEMO",
     displayName: "Dev Auditor (Vikram Singh)",
     did: "did:sampraan:dev-auditor-vikram",
   };
@@ -656,7 +675,7 @@ describe("assets.authorizeTransfer with recipient selection", () => {
       roles: ["USER"],
       permissions: ["asset:read"],
     });
-    dbMocks.getIdentityById.mockResolvedValue({ id: "user-identity", status: "ACTIVE" });
+    dbMocks.getIdentityById.mockResolvedValue({ id: "user-identity", status: "ACTIVE", organization: "SAMPRAAN DEMO" });
     const caller = await callerFor(context(userFixture()));
 
     const result = await caller.assets.authorizeTransfer({
@@ -670,7 +689,12 @@ describe("assets.authorizeTransfer with recipient selection", () => {
 
   it("404s when the named recipient does not exist", async () => {
     dbMocks.getAssetById.mockResolvedValue(assetFixture);
-    dbMocks.getIdentityById.mockResolvedValue(undefined);
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue(managerActor);
+    dbMocks.getIdentityById.mockImplementation(async (id: string) =>
+      id === "owner-uuid"
+        ? { id: "owner-uuid", status: "ACTIVE", organization: "SAMPRAAN DEMO" }
+        : undefined,
+    );
     const caller = await callerFor(context(userFixture()));
     await expectTrpcError(
       caller.assets.authorizeTransfer({
@@ -687,7 +711,8 @@ describe("assets.authorizeTransfer with recipient selection", () => {
 describe("alerts.setStatus (investigator workflow)", () => {
   it("advances an alert status and audits it as advisory", async () => {
     dbMocks.updateAlertStatus.mockResolvedValue({ id: "alert-1", status: "RESOLVED" });
-    dbMocks.getIdentityByLinkedUserId.mockResolvedValue(undefined);
+    dbMocks.getIdentityByLinkedUserId.mockResolvedValue({ id: "actor-identity", status: "ACTIVE", organization: LEGACY_ORG });
+    dbMocks.getSecurityAlertById.mockResolvedValue({ id: "alert-1", identityId: "owner-identity", assetId: null });
     const caller = await callerFor(context(userFixture()));
 
     const result = await caller.alerts.setStatus({
@@ -743,12 +768,13 @@ describe("policies router", () => {
     dbMocks.getIdentityByLinkedUserId.mockResolvedValue({
       id: "manager-identity",
       status: "ACTIVE",
+      organization: "SAMPRAAN DEMO",
     });
     dbMocks.getIdentityRolesAndPermissions.mockResolvedValue({
       roles: ["MANAGER"],
       permissions: ["asset:transfer"],
     });
-    dbMocks.getIdentityById.mockResolvedValue({ id: "owner-identity", status: "ACTIVE" });
+    dbMocks.getIdentityById.mockResolvedValue({ id: "owner-identity", status: "ACTIVE", organization: "SAMPRAAN DEMO" });
     const caller = await callerFor(context(userFixture()));
 
     const result = await caller.policies.evaluateTransfer({

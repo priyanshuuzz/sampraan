@@ -1,11 +1,12 @@
 # Generated repository inventory
 
-_Generated 2026-11-28T16:48:52.500Z by `pnpm run harness:inventory`. Do not edit by hand — the source of truth is the code._
+_Generated 2026-11-30T09:22:50.227Z by `pnpm run harness:inventory`. Do not edit by hand — the source of truth is the code._
 
 ## Router modules mounted on `appRouter`
 
 - `system`
 - `ai`
+- `compliance`
 - `content`
 - `response`
 - `did`
@@ -33,13 +34,13 @@ _Generated 2026-11-28T16:48:52.500Z by `pnpm run harness:inventory`. Do not edit
 
 ## Procedure surface
 
-- **126** procedures across 113 server files (9 router files).
-- Guard distribution: protectedProcedure=102, publicProcedure=16, adminProcedure=8.
+- **133** procedures across 131 server files (10 router files).
+- Guard distribution: protectedProcedure=110, publicProcedure=15, adminProcedure=8.
 
 ## Database
 
-- **36** tables in `drizzle/schema.ts`.
-- **10** journaled migrations (10 SQL files).
+- **37** tables in `drizzle/schema.ts`.
+- **11** journaled migrations (11 SQL files).
 
 - `asset_access_grants`
 - `asset_approvals`
@@ -58,6 +59,7 @@ _Generated 2026-11-28T16:48:52.500Z by `pnpm run harness:inventory`. Do not edit
 - `did_document_versions`
 - `did_key_records`
 - `did_records`
+- `evidence_packs`
 - `identities`
 - `identity_anomalies`
 - `identity_roles`
@@ -80,11 +82,11 @@ _Generated 2026-11-28T16:48:52.500Z by `pnpm run harness:inventory`. Do not edit
 
 ## Verification assets
 
-- 47 test files, ~615 declared cases.
+- 55 test files, ~706 declared cases.
 
 ## Frontend surface
 
-- Pages: `GovernancePage.tsx`, `Home.tsx`, `LandingPage.tsx`, `NotFound.tsx`, `OverviewPage.tsx`
+- Pages: `CompliancePage.tsx`, `GovernancePage.tsx`, `Home.tsx`, `LandingPage.tsx`, `NotFound.tsx`, `OverviewPage.tsx`
 - Components: 60 (7 product, 53 primitives)
 - Hooks: `useComposition.ts`, `useMobile.tsx`, `usePersistFn.ts`, `useSampraanData.ts`
 

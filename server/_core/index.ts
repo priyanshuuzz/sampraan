@@ -165,7 +165,12 @@ async function startServer() {
         schemaReady = probe.ready;
         schemaDetail = probe.detail;
       } catch (error) {
-        schemaDetail = error instanceof Error ? error.message.slice(0, 120) : "SCHEMA_PROBE_FAILED";
+        // SEC-07: never echo driver text on this public endpoint.
+        const code = (error as { code?: unknown })?.code;
+        schemaDetail =
+          typeof code === "string" && /^[A-Z0-9_]{2,32}$/.test(code)
+            ? `SCHEMA_PROBE_FAILED (${code})`
+            : "SCHEMA_PROBE_FAILED";
       }
     }
 
@@ -280,4 +285,16 @@ async function startServer() {
   });
 }
 
-startServer().catch(console.error);
+/**
+ * DEPLOYMENT SAFETY: a fail-closed startup check (missing JWT secret, no
+ * database, an unusable PORT) must exit NON-ZERO. `catch(console.error)`
+ * previously swallowed the error, so a container orchestrator saw a clean
+ * exit 0 and would not restart or surface the misconfiguration.
+ */
+startServer().catch(error => {
+  console.error(
+    "[Startup] Fatal: refusing to serve with this configuration:",
+    error instanceof Error ? error.message : String(error),
+  );
+  process.exit(1);
+});

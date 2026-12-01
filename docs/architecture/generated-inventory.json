@@ -1,8 +1,9 @@
 {
-  "generatedAt": "2026-11-28T16:48:52.500Z",
+  "generatedAt": "2026-11-30T09:22:50.227Z",
   "appRouterMounts": [
     "system",
     "ai",
+    "compliance",
     "content",
     "response",
     "did",
@@ -28,10 +29,10 @@
     "asset",
     "research"
   ],
-  "procedureTotal": 126,
+  "procedureTotal": 133,
   "proceduresByName": {
-    "protectedProcedure": 102,
-    "publicProcedure": 16,
+    "protectedProcedure": 110,
+    "publicProcedure": 15,
     "adminProcedure": 8
   },
   "tables": [
@@ -52,6 +53,7 @@
     "did_document_versions",
     "did_key_records",
     "did_records",
+    "evidence_packs",
     "identities",
     "identity_anomalies",
     "identity_roles",
@@ -72,8 +74,8 @@
     "step_up_sessions",
     "users"
   ],
-  "tableCount": 36,
-  "migrationCount": 10,
+  "tableCount": 37,
+  "migrationCount": 11,
   "migrationTags": [
     "0000_sticky_jack_flag",
     "0001_colossal_madame_web",
@@ -84,12 +86,14 @@
     "0006_many_triton",
     "0007_governance_lifecycle",
     "0008_pqc_crypto_assurance",
-    "0009_tinyfish_asset_intelligence"
+    "0009_tinyfish_asset_intelligence",
+    "0010_compliance_evidence_packs"
   ],
-  "migrationSqlFiles": 10,
-  "testFileCount": 47,
-  "testCaseCount": 615,
+  "migrationSqlFiles": 11,
+  "testFileCount": 55,
+  "testCaseCount": 706,
   "pages": [
+    "client/src/pages/CompliancePage.tsx",
     "client/src/pages/GovernancePage.tsx",
     "client/src/pages/Home.tsx",
     "client/src/pages/LandingPage.tsx",

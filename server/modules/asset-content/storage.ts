@@ -274,10 +274,40 @@ export class IpfsStorageProvider implements StorageProvider {
   readonly name = "ipfs";
   private readonly apiBase: string;
   private readonly fetchImpl: typeof fetch;
+  /**
+   * Bounded request budget. Kubo's /cat BLOCKS while it tries to resolve a
+   * block from the network, so a missing CID used to hang the read for as long
+   * as the peer lookup took (measured: >60s in the release test, which means a
+   * hung HTTP request in production). Both an explicit Kubo `timeout` argument
+   * and an AbortSignal bound every call, and a timeout is reported as
+   * CONTENT UNAVAILABLE (fail closed) rather than an indefinite wait.
+   */
+  private readonly timeoutMs: number;
 
   constructor(apiBase: string, fetchImpl: typeof fetch = fetch) {
     this.apiBase = normalizeIpfsApiBase(apiBase);
     this.fetchImpl = fetchImpl;
+    const configured = Number(process.env.IPFS_REQUEST_TIMEOUT_MS ?? 20_000);
+    this.timeoutMs = Number.isFinite(configured) && configured >= 1_000 ? configured : 20_000;
+  }
+
+  /** Kubo duration argument (whole seconds, never below 1). */
+  private timeoutArg(ms = this.timeoutMs): string {
+    return `${Math.max(1, Math.ceil(ms / 1000))}s`;
+  }
+
+  /** fetch with a hard abort bound + timeout-as-unavailable normalisation. */
+  private async call(url: string, init: RequestInit = {}, ms = this.timeoutMs): Promise<Response> {
+    try {
+      // +2s so Kubo's own deadline (which yields a clean HTTP 500) usually wins.
+      return await this.fetchImpl(url, { ...init, signal: AbortSignal.timeout(ms + 2_000) });
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "";
+      if (name === "TimeoutError" || name === "AbortError") {
+        throw new ContentUnavailableError("timeout");
+      }
+      throw error;
+    }
   }
 
   static fromEnvironment(): IpfsStorageProvider | null {
@@ -289,7 +319,7 @@ export class IpfsStorageProvider implements StorageProvider {
     void metadata;
     const form = new FormData();
     form.append("file", new Blob([new Uint8Array(data)]), ref);
-    const response = await this.fetchImpl(`${this.apiBase}/add?pin=true&cid-version=1`, {
+    const response = await this.call(`${this.apiBase}/add?pin=true&cid-version=1&timeout=${this.timeoutArg()}`, {
       method: "POST",
       body: form,
     });
@@ -311,7 +341,12 @@ export class IpfsStorageProvider implements StorageProvider {
 
   async get(ref: string): Promise<Buffer> {
     assertSafeReference(ref);
-    const response = await this.fetchImpl(`${this.apiBase}/cat?arg=${encodeURIComponent(ref)}`, { method: "POST" });
+    // `timeout` bounds Kubo's block resolution; without it a missing CID waits
+    // on the DHT instead of returning.
+    const response = await this.call(
+      `${this.apiBase}/cat?arg=${encodeURIComponent(ref)}&timeout=${this.timeoutArg()}`,
+      { method: "POST" },
+    );
     if (response.status === 404 || response.status === 500) {
       throw new ContentUnavailableError(ref);
     }
@@ -324,10 +359,23 @@ export class IpfsStorageProvider implements StorageProvider {
   async stat(ref: string): Promise<{ exists: boolean; byteLength: number }> {
     assertSafeReference(ref);
     try {
-      const response = await this.fetchImpl(`${this.apiBase}/object/stat?arg=${encodeURIComponent(ref)}`, { method: "POST" });
+      const response = await this.call(
+        `${this.apiBase}/object/stat?arg=${encodeURIComponent(ref)}&timeout=${this.timeoutArg()}`,
+        { method: "POST" },
+      );
       if (!response.ok) return { exists: false, byteLength: 0 };
-      const body = (await response.json()) as { Size?: number };
-      return { exists: true, byteLength: body?.Size ?? 0 };
+      // Kubo's /object/stat has NO `Size` field — it reports BlockSize,
+      // DataSize and CumulativeSize. Reading `Size` always produced 0, so an
+      // existing object looked like a zero-byte one (breaking availability
+      // checks that compare against the recorded ciphertext length).
+      const body = (await response.json()) as {
+        BlockSize?: number;
+        CumulativeSize?: number;
+        DataSize?: number;
+        Size?: number;
+      };
+      const byteLength = body?.BlockSize ?? body?.CumulativeSize ?? body?.DataSize ?? body?.Size ?? 0;
+      return { exists: true, byteLength };
     } catch {
       return { exists: false, byteLength: 0 };
     }
@@ -335,7 +383,7 @@ export class IpfsStorageProvider implements StorageProvider {
 
   async delete(ref: string): Promise<void> {
     assertSafeReference(ref);
-    await this.fetchImpl(`${this.apiBase}/pin/rm?arg=${encodeURIComponent(ref)}`, { method: "POST" }).catch(() => undefined);
+    await this.call(`${this.apiBase}/pin/rm?arg=${encodeURIComponent(ref)}`, { method: "POST" }).catch(() => undefined);
   }
 
   async stream(ref: string): Promise<ReadableStream<Uint8Array>> {
@@ -343,7 +391,10 @@ export class IpfsStorageProvider implements StorageProvider {
     return new ReadableStream<Uint8Array>({
       async start(controller) {
         try {
-          const response = await self.fetchImpl(`${self.apiBase}/cat?arg=${encodeURIComponent(ref)}`, { method: "POST" });
+          const response = await self.call(
+            `${self.apiBase}/cat?arg=${encodeURIComponent(ref)}&timeout=${self.timeoutArg()}`,
+            { method: "POST" },
+          );
           if (!response.ok || !response.body) {
             controller.error(new ContentUnavailableError(ref));
             return;

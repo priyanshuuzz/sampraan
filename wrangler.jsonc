@@ -1,0 +1,40 @@
+/**
+ * Cloudflare deployment configuration for SAMPRAAN.
+ *
+ * TARGET: the existing Worker named `sampraan` (Workers Builds, production).
+ * It hosts the static Vite build (dist/public) and the same-origin API gateway
+ * in worker/index.js. The Express/tRPC + MySQL + Besu + Kubo backend is NOT
+ * deployed here — it stays on its own long-running host (Docker/Railway/Render
+ * per docker-compose.production.yml, railway.json, render.yaml) and is reached
+ * through SAMPRAAN_API_ORIGIN.
+ *
+ * Without this file Wrangler has no project configuration, falls back to
+ * framework auto-detection, mistakes the `graph/` workspace package for a
+ * Shopify Hydrogen app and aborts the Deploying stage with
+ * "The detected framework ("Hydrogen") cannot be automatically configured."
+ *
+ * Required dashboard configuration (Workers & Pages -> sampraan -> Settings):
+ *   SAMPRAAN_API_ORIGIN  https origin of the SAMPRAAN API service
+ *                        (set as a Secret so `wrangler deploy` never clears it)
+ *
+ *   Must be a BARE https origin, e.g. https://api.example.com — no path,
+ *   query, fragment or embedded credentials. Plain http:// is accepted only
+ *   for a loopback host (local `wrangler dev`); anything else is refused at
+ *   runtime with 503 API_ORIGIN_INSECURE / API_ORIGIN_INVALID.
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sampraan",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    // Vite build output (vite.config.ts -> build.outDir = dist/public).
+    "directory": "./dist/public",
+    // Bound so the Worker can serve index.html for SPA deep links.
+    "binding": "ASSETS",
+    "not_found_handling": "none"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

@@ -67,9 +67,17 @@ export async function checkSchemaReady(): Promise<SchemaReadiness> {
       missingTables: missing,
     };
   } catch (error) {
+    // SEC-07: /ready is UNAUTHENTICATED. Echos of driver error text published
+    // the probe SQL (table names, WHERE clause) and schema internals to any
+    // anonymous caller. Report a stable category plus the driver code only —
+    // enough to diagnose, nothing to harvest.
+    const code = (error as { code?: unknown })?.code;
     return {
       ready: false,
-      detail: `SCHEMA_PROBE_FAILED: ${error instanceof Error ? error.message.slice(0, 140) : "unknown"}`,
+      detail:
+        typeof code === "string" && /^[A-Z0-9_]{2,32}$/.test(code)
+          ? `SCHEMA_PROBE_FAILED (${code})`
+          : "SCHEMA_PROBE_FAILED",
       missingTables: [],
     };
   }

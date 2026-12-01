@@ -15,6 +15,7 @@ const dbMocks = vi.hoisted(() => ({
   createAuditEvent: vi.fn().mockResolvedValue(undefined),
   getAssetById: vi.fn(),
   getIdentityByLinkedUserId: vi.fn(),
+  getIdentityById: vi.fn(),
   getIdentityRolesAndPermissions: vi.fn(),
 }));
 vi.mock("./db", () => dbMocks);
@@ -320,6 +321,12 @@ describe("ai router", () => {
   });
 
   it("denies provenance explanations for an unrelated actor and audits it", async () => {
+    // SEC-05: the tenant guard resolves visibility by OWNER/CUSTODIAN identity
+    // organization. This actor is in the SAME organization as the owner, so the
+    // tenant gate passes and the ordinary role gate is what must deny.
+    dbMocks.getIdentityById.mockImplementation(async (id: string | null) =>
+      id ? { id, organization: "Acme" } : null,
+    );
     dbMocks.getIdentityByLinkedUserId.mockResolvedValue({ ...actor(), id: "stranger" });
     dbMocks.getIdentityRolesAndPermissions.mockResolvedValue({ roles: ["USER"], permissions: ["asset:read"] });
     dbMocks.getAssetById.mockResolvedValue({

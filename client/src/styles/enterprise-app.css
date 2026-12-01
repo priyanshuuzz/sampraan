@@ -1112,3 +1112,266 @@
 .dark .shell .ov-quick button:hover { background: #191c20; }
 .dark .shell .status.muted { background: #1b1e22; border-color: #2f3237; color: #a0a5ad; }
 .dark .shell .copy-chip { background: #111316; border-color: #2a2c31; }
+
+/* ------------------------------------------------------- compliance packs -- */
+/* Scoped to the compliance surface; every colour comes from the app tokens. */
+
+.ev-page { display: flex; flex-direction: column; gap: 16px; }
+
+.ev-disclaimer {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 13px 16px;
+  border: 1px solid #fde6c8;
+  border-radius: 12px;
+  background: #fffaf2;
+  color: #7c4a12;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.ev-disclaimer svg { flex: none; margin-top: 1px; color: var(--app-orange); }
+.ev-disclaimer b { color: #7c3f08; }
+
+.ev-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 16px;
+  align-items: start;
+}
+.ev-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.ev-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-line);
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+}
+.ev-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ev-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+.ev-close {
+  border: 1px solid var(--app-line);
+  background: var(--app-surface);
+  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--app-muted);
+  cursor: pointer;
+}
+.ev-close:hover { color: var(--app-text); background: var(--app-line-soft); }
+
+.ev-muted { margin: 0; font-size: 12px; line-height: 1.6; color: var(--app-muted); }
+.ev-muted code { font-size: 11px; }
+
+.ev-denied {
+  flex-direction: row;
+  gap: 14px;
+  align-items: flex-start;
+  border-color: #fde6c8;
+  background: #fffdf8;
+}
+.ev-denied svg { flex: none; color: var(--app-orange); margin-top: 2px; }
+.ev-denied h2 { margin: 0 0 6px; font-size: 15px; }
+
+.ev-categories { display: flex; flex-wrap: wrap; gap: 7px; }
+.ev-chip {
+  border: 1px solid var(--app-line);
+  background: var(--app-surface);
+  color: var(--app-muted);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.ev-chip:hover { border-color: #c7cbd6; color: var(--app-text); }
+.ev-chip.on { background: var(--app-indigo-soft); border-color: #c3cbfa; color: var(--app-indigo); }
+.ev-chip:focus-visible { outline: 2px solid var(--app-indigo); outline-offset: 2px; }
+
+.ev-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ev-fields .sampraan-field:first-child { grid-column: 1 / -1; }
+.ev-fields .sampraan-field { margin: 0; }
+
+.ev-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ev-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  gap: 1px;
+  background: var(--app-line);
+  border: 1px solid var(--app-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ev-counts > div {
+  background: var(--app-surface);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ev-counts span { font-size: 9.5px; letter-spacing: 0.08em; color: var(--app-subtle); font-weight: 600; }
+.ev-counts b { font-size: 17px; font-weight: 650; color: var(--app-text); font-variant-numeric: tabular-nums; }
+
+.ev-hash {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--app-line-soft);
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+.ev-hash > div:first-child { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ev-hash span { font-size: 9.5px; letter-spacing: 0.08em; color: var(--app-subtle); font-weight: 600; }
+.ev-hash code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  color: var(--app-ink);
+  overflow-wrap: anywhere;
+}
+.ev-hash-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.ev-verify {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 12px;
+}
+.ev-verify.ok { background: var(--app-teal-soft); border: 1px solid #c6e8e4; color: #0b5f59; }
+.ev-verify.bad { background: #fef2f2; border: 1px solid #fbd5d5; color: #9b1c1c; }
+.ev-verify svg { flex: none; margin-top: 1px; }
+.ev-verify > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ev-verify b { font-size: 10.5px; letter-spacing: 0.07em; }
+.ev-verify small { font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.ev-verify code { font-size: 10px; }
+
+.ev-gaps, .ev-limitations, .ev-statements {
+  border: 1px solid var(--app-line-soft);
+  border-radius: 10px;
+  padding: 11px 13px;
+  background: #fcfcfd;
+}
+.ev-gaps ul, .ev-limitations ul, .ev-statements ul {
+  margin: 7px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--app-muted);
+}
+.ev-gaps b { color: var(--app-text); font-weight: 600; }
+.ev-statements summary, .ev-limitations summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.ev-advisory {
+  border: 1px solid #e4e0f7;
+  border-left: 3px solid #7c69d6;
+  border-radius: 10px;
+  background: #faf9fe;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ev-advisory p { margin: 0; font-size: 12px; line-height: 1.6; color: #3f3a5c; }
+.ev-advisory small { font-size: 10.5px; color: #6d678c; line-height: 1.5; }
+.ev-advisory .eyebrow { color: #6b5bc7; }
+
+.ev-table-wrap {
+  border: 1px solid var(--app-line);
+  border-radius: 10px;
+  overflow: auto;
+  max-height: 420px;
+}
+.ev-table-wrap .sampraan-table { font-size: 11px; white-space: nowrap; }
+.ev-table-wrap .sampraan-table td { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+
+.ev-rows { display: flex; flex-direction: column; gap: 6px; }
+.ev-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--app-line);
+  border-radius: 10px;
+  background: var(--app-surface);
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.ev-row:hover { border-color: #c7cbd6; background: #fbfcfe; }
+.ev-row.active { border-color: var(--app-indigo); background: var(--app-indigo-soft); }
+.ev-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ev-row-main b { font-size: 12px; font-weight: 620; color: var(--app-text); overflow-wrap: anywhere; }
+.ev-row-main small { font-size: 10.5px; color: var(--app-subtle); }
+.ev-row-counts { font-size: 10.5px; color: var(--app-muted); overflow-wrap: anywhere; }
+.ev-row-hash code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; color: var(--app-subtle); }
+
+.ev-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  padding: 26px 14px;
+  border: 1px dashed var(--app-line);
+  border-radius: 10px;
+  color: var(--app-muted);
+}
+.ev-empty svg { color: var(--app-subtle); }
+.ev-empty b { font-size: 12.5px; color: var(--app-text); }
+.ev-empty small { font-size: 11px; line-height: 1.55; max-width: 320px; }
+
+.ev-gap-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--app-muted);
+}
+
+@media (max-width: 1100px) {
+  .ev-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .ev-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ev-row-hash, .ev-row .status { justify-self: start; }
+  .ev-card { padding: 14px; }
+}

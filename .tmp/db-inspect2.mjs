@@ -1,0 +1,11 @@
+import mysql from "mysql2/promise";
+const c = await mysql.createConnection({ host: "127.0.0.1", port: 3307, user: "root", password: "", database: "sampraan" });
+const q = async (label, sql) => { try { const [r] = await c.query(sql); console.log(`\n== ${label} (${r.length}) ==`); console.log(JSON.stringify(r, null, 1).slice(0, 3000)); } catch (e) { console.log(`\n== ${label} ERR: ${e.message}`); } };
+await q("users", "SELECT id, openId, email, role, loginMethod FROM users ORDER BY id");
+await q("identities", "SELECT id, displayName, organization, status, lifecycleState, did, linkedUserId FROM identities ORDER BY createdAt");
+await q("assets", "SELECT id, assetId, name, classification, status, ownerIdentityId, custodianIdentityId, tokenId FROM assets ORDER BY createdAt");
+await q("tables", "SELECT table_name t FROM information_schema.tables WHERE table_schema='sampraan' ORDER BY table_name");
+await q("identity_roles", "SELECT * FROM identityRoles LIMIT 15");
+await q("role perms", "SELECT r.name role, p.key perm FROM rolePermissions rp JOIN roles r ON r.id=rp.roleId JOIN permissions p ON p.id=rp.permissionId LIMIT 40");
+await q("content versions", "SELECT id, assetId, versionNumber, filename, storageProvider, storageReference, contentHash FROM assetContentVersions");
+await c.end();

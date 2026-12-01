@@ -135,9 +135,15 @@ export function useSecurityAlerts() {
   return toResult(query);
 }
 
-/** Public observatory summary (counts + blockchain status). */
+/**
+ * Organization-scoped observatory summary (counts + blockchain status).
+ * The procedure is protected and derives the organization from the session, so
+ * it is only queried once a session exists; signed-out visitors see no counts.
+ */
 export function useObservatory() {
+  const { isAuthenticated } = useAuth();
   const query = trpc.observatory.useQuery(undefined, {
+    enabled: isAuthenticated,
     refetchInterval: REFETCH_MS,
     staleTime: STALE_MS,
     retry: 1,

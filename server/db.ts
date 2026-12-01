@@ -147,10 +147,16 @@ export async function listIdentities() {
  * Identity registry enriched with role names per identity (single query for
  * the workspace surfaces that need to show roles without N+1 lookups).
  */
-export async function getIdentitiesWithRoles(): Promise<(Identity & { roles: string[] })[]> {
+export async function getIdentitiesWithRoles(organization?: string): Promise<(Identity & { roles: string[] })[]> {
   const db = await getDb();
   if (!db) return [];
-  const rows = await db.select().from(identities).orderBy(desc(identities.createdAt));
+  const rows = organization
+    ? await db
+        .select()
+        .from(identities)
+        .where(eq(identities.organization, organization))
+        .orderBy(desc(identities.createdAt))
+    : await db.select().from(identities).orderBy(desc(identities.createdAt));
   if (rows.length === 0) return [];
   const roleRows = await db
     .select({ identityId: identityRoles.identityId, roleName: roles.name })
@@ -400,6 +406,71 @@ export async function listAuditEvents(limit = 50) {
   return db ? db.select().from(auditEvents).orderBy(desc(auditEvents.timestamp)).limit(limit) : [];
 }
 
+/** Identity row ids that belong to one organization (tenant boundary). */
+export async function getOrganizationIdentityIds(organization: string): Promise<string[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({ id: identities.id })
+    .from(identities)
+    .where(eq(identities.organization, organization));
+  return rows.map(row => row.id);
+}
+
+/**
+ * Assets visible inside ONE organization: owner OR custodian belongs to it.
+ * This mirrors `assetVisibleToScope` at the SQL layer so a tenant list is never
+ * built by fetching every tenant's rows and filtering in memory.
+ */
+export async function listAssetsForOrganization(organization: string) {
+  const db = await getDb();
+  if (!db) return [];
+  const identityIds = await getOrganizationIdentityIds(organization);
+  if (identityIds.length === 0) return [];
+  return db
+    .select()
+    .from(assets)
+    .where(
+      or(
+        inArray(assets.ownerIdentityId, identityIds),
+        inArray(assets.custodianIdentityId, identityIds),
+      ),
+    )
+    .orderBy(desc(assets.createdAt));
+}
+
+/**
+ * Audit events attributable to ONE organization: events performed by its
+ * identities, plus events on assets the organization can see. Unattributed
+ * platform events (null actor, no visible resource) are not tenant evidence and
+ * are excluded from tenant reads.
+ */
+export async function listAuditEventsForOrganization(
+  organization: string,
+  assetKeys: string[],
+  limit = 50,
+) {
+  const db = await getDb();
+  if (!db) return [];
+  const identityIds = await getOrganizationIdentityIds(organization);
+  const conditions = [];
+  if (identityIds.length > 0) {
+    conditions.push(inArray(auditEvents.actorIdentityId, identityIds));
+  }
+  if (assetKeys.length > 0) {
+    conditions.push(
+      and(eq(auditEvents.resourceType, "ASSET"), inArray(auditEvents.resourceId, assetKeys)),
+    );
+  }
+  if (conditions.length === 0) return [];
+  return db
+    .select()
+    .from(auditEvents)
+    .where(or(...conditions))
+    .orderBy(desc(auditEvents.timestamp))
+    .limit(limit);
+}
+
 /**
  * Alert lifecycle (investigator action): move an alert to INVESTIGATING or
  * RESOLVED. Purely advisory workflow state — never part of authorization.
@@ -424,6 +495,34 @@ export async function updateAlertStatus(input: {
 export async function listSecurityAlerts() {
   const db = await getDb();
   return db ? db.select().from(securityAlerts).orderBy(desc(securityAlerts.createdAt)) : [];
+}
+
+/**
+ * Alerts attributable to ONE organization: alerts about its identities or its
+ * visible assets. Alerts with no identity/asset reference are platform-level
+ * and are not returned to a tenant.
+ */
+export async function listSecurityAlertsForOrganization(organization: string) {
+  const db = await getDb();
+  if (!db) return [];
+  const identityIds = await getOrganizationIdentityIds(organization);
+  const assetRows = await listAssetsForOrganization(organization);
+  const conditions = [];
+  if (identityIds.length > 0) conditions.push(inArray(securityAlerts.identityId, identityIds));
+  if (assetRows.length > 0) conditions.push(inArray(securityAlerts.assetId, assetRows.map(a => a.id)));
+  if (conditions.length === 0) return [];
+  return db
+    .select()
+    .from(securityAlerts)
+    .where(or(...conditions))
+    .orderBy(desc(securityAlerts.createdAt));
+}
+
+export async function getSecurityAlertById(alertId: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const rows = await db.select().from(securityAlerts).where(eq(securityAlerts.id, alertId)).limit(1);
+  return rows[0];
 }
 
 export async function countOpenAlerts() {

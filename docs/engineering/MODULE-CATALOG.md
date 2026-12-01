@@ -21,7 +21,7 @@ Legend: **Exists** (usable today) · **Partial** (foundation present, workflow i
 | Provenance + audit read model | Exists | `provenance`, `audit`, `audit_events`, indexer |
 | Security alerts & risk score | Partial | `intelligence`, alerts with `riskScore`; scoring is advisory, not a trust engine |
 | Public research (TinyFish) | Partial | full client/guard/throttle/review store; live calls blocked without key |
-| Compliance exports | Partial | audit JSON export exists; no evidence packs / control mapping |
+| Compliance exports | Exists | evidence packs (M1): organization-scoped, read-only, hashed JSON/Markdown export; no control mapping or certification |
 | Cross-organization collaboration | Absent | `organization` is a scope field only; no partner model |
 | Webhooks / integration management | Absent | no table, no signing, no retry queue |
 | Analytics / operational reporting | Partial | `observatory` counters only |
@@ -36,7 +36,7 @@ Scores: value / complexity / risk are relative (H/M/L). "Reuse" names what must 
 
 | # | Module | Value | Complexity | Security risk | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Compliance evidence packs | H | L | L | **Build first** — pure read-model aggregation over existing audit data |
+| M1 | Compliance evidence packs | H | L | L | **Delivered** — read-only aggregation over existing audit/provenance/custody/approval records (`docs/architecture/COMPLIANCE-EVIDENCE-PACKS.md`) |
 | M2 | Integration & webhook management | H | M | M | Build second — new table + HMAC signing + retries; isolated from auth |
 | M3 | Policy lifecycle (draft → review → publish) | H | M | H | Build third — extends policy catalogue; needs maker-checker |
 | M4 | Advanced classification & DLP rules | M | M | M | Defer — classification exists; DLP needs content inspection policy |
@@ -86,7 +86,11 @@ Each of these touches authorization or an external boundary. Implementing them i
 
 ## 4. Delivered out of catalog order
 
-**AI intelligence layer (Modules 2 + 7 foundation)** shipped before M1 because it required no schema change and reused existing audit/provenance evidence. Delivered: provider-agnostic gateway, egress-gated adapters, allowlisted tool gateway, evidence-grounded provenance explanations, 19 tests. Module 2 is now "Partial": lifecycle explanation exists, anomaly detection does not. Classification (Module 1), risk engine (Module 3), policy drafting (Module 4), compliance packs (M1), knowledge retrieval (Module 8) and automation (Module 9) remain unbuilt.
+**AI intelligence layer (Modules 2 + 7 foundation)** shipped before M1 because it required no schema change and reused existing audit/provenance evidence. Delivered: provider-agnostic gateway, egress-gated adapters, allowlisted tool gateway, evidence-grounded provenance explanations, 19 tests. Module 2 is now "Partial": lifecycle explanation exists, anomaly detection does not. Classification (Module 1), risk engine (Module 3), policy drafting (Module 4), knowledge retrieval (Module 8) and automation (Module 9) remain unbuilt.
+
+## 4a. M1 delivered (2026-11-28)
+
+`server/modules/compliance/` now provides `compliance.{categories,preview,create,list,get,verify,export}` with a new `evidence_packs` table (migration `0010`). Read-only: no governance mutation, no contract change, no on-chain write. Organization is taken from the actor's identity and never from input. Nine evidence categories, four verification states (VERIFIED / RECORDED / UNAVAILABLE / AI_INTERPRETATION), deterministic sha256 pack hash, JSON + Markdown export, advisory-only AI narrative that is rejected when it cites unknown references or claims compliance. 23 tests cover two-tenant isolation, unauthorized creation/export, source reference integrity, hashing determinism, missing records, duplicates, AI outage, AI hallucination, auditor scope and post-export verification. Full spec, threat model and acceptance mapping: `docs/architecture/COMPLIANCE-EVIDENCE-PACKS.md`.
 
 ## 5. Module acceptance gate (all modules)
 

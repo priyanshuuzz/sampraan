@@ -405,6 +405,32 @@ export const auditEvents = mysqlTable("audit_events", {
   source: mysqlEnum("source", ["APPLICATION", "CHAIN_READ_MODEL"]).default("APPLICATION").notNull(),
 }, table => ({ eventTimeIdx: index("audit_events_time_idx").on(table.timestamp), resourceIdx: index("audit_events_resource_idx").on(table.resourceType, table.resourceId) }));
 
+/**
+ * Compliance evidence packs (M1). Metadata + the normalized evidence set an
+ * export is verified against. Contents are evidence REFERENCES and counts —
+ * never asset content, storage references or key material.
+ */
+export const evidencePacks = mysqlTable("evidence_packs", {
+  id: uuid("id").primaryKey(),
+  /** Human-quotable pack identifier (EVP-…), unique across organizations. */
+  packId: varchar("packId", { length: 64 }).notNull().unique(),
+  organization: varchar("organization", { length: 180 }).notNull(),
+  requestedByIdentityId: varchar("requestedByIdentityId", { length: 36 }).notNull().references(() => identities.id),
+  categories: json("categories").notNull(),
+  itemCount: int("itemCount").notNull(),
+  /** Items with a recorded chain receipt. Not an independent verification. */
+  anchoredCount: int("anchoredCount").notNull(),
+  recordedCount: int("recordedCount").notNull(),
+  unavailableCount: int("unavailableCount").notNull(),
+  /** sha256 over the canonical, volatile-excluded evidence set. */
+  integrityHash: varchar("integrityHash", { length: 64 }).notNull(),
+  contents: json("contents").notNull(),
+  advisory: json("advisory").notNull(),
+  createdAt: createdAt(),
+  lastExportedAt: timestamp("lastExportedAt"),
+  exportCount: int("exportCount").notNull().default(0),
+}, table => ({ organizationIdx: index("evidence_packs_org_idx").on(table.organization, table.createdAt) }));
+
 export const securityAlerts = mysqlTable("security_alerts", {
   id: uuid("id").primaryKey(),
   title: varchar("title", { length: 200 }).notNull(),

@@ -28,6 +28,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/mysql2";
 import { migrate } from "drizzle-orm/mysql2/migrator";
+import { ensureRbacBaseline } from "./db/rbac-baseline";
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -66,6 +67,26 @@ async function main(): Promise<void> {
   } catch (error) {
     console.error(
       "[Migrate] Migration FAILED:",
+      error instanceof Error ? error.message : String(error),
+    );
+    process.exit(1);
+  }
+
+  // RBAC baseline. Structural, NOT demo data: without these rows no identity
+  // can be granted ADMIN/MANAGER/AUDITOR/USER on a fresh deployment, because
+  // the matrix previously existed only in the demo seeding script. Idempotent,
+  // so it runs on every deploy and also repairs a database whose roles were
+  // created earlier under different ids.
+  try {
+    const rbac = await ensureRbacBaseline(db);
+    console.log(
+      `[Migrate] RBAC baseline ready: ${rbac.roles} role(s), ${rbac.permissions} permission(s), ${rbac.grants} grant(s).`,
+    );
+  } catch (error) {
+    // A deployment that cannot grant roles cannot authorize anyone: fail the
+    // release command rather than serve a half-provisioned system.
+    console.error(
+      "[Migrate] RBAC baseline FAILED:",
       error instanceof Error ? error.message : String(error),
     );
     process.exit(1);

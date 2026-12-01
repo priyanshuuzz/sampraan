@@ -11,6 +11,7 @@
     "check": "tsc --noEmit",
     "harness:inventory": "node scripts/harness/inventory.mjs",
     "harness:gate": "node scripts/harness/gate.mjs",
+    "harness:gate:release": "node scripts/harness/gate.mjs --release",
     "format": "prettier --write .",
     "test": "vitest run",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
@@ -22,6 +23,8 @@
     "blockchain:deploy": "tsx scripts/deploy-contracts.ts",
     "blockchain:start": "docker compose -f blockchain/network/docker-compose.yml up -d",
     "blockchain:stop": "docker compose -f blockchain/network/docker-compose.yml down",
+    "deploy:cf": "wrangler deploy",
+    "cf:dry-run": "wrangler deploy --dry-run",
     "check:env": "node scripts/check-env.mjs",
     "verify:migrations": "node scripts/verify-migrations.mjs",
     "health:smoke": "node scripts/smoke-health.mjs",
@@ -113,7 +116,8 @@
     "tw-animate-css": "^1.4.0",
     "typescript": "5.9.3",
     "vite": "^8.2.2",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.0",
+    "wrangler": "^4.169.1"
   },
   "packageManager": "pnpm@10.4.1+sha512.c753b6c3ad7afa13af388fa6d808035a008e30ea9993f58c6663e2bc5ff21679aa834db094987129aa4d488b86df57f7b634981b2f827cdcacc698cc0cfb88af"
 }
